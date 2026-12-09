@@ -17,7 +17,7 @@
 # You should have received a copy of the GNU General Public License along
 # with this program. If not, see <https://www.gnu.org/licenses/>.
 
-{ pkgs, ... }:
+{ pkgs, qbittorrent-src, ... }:
 
 let
   programmingLanguages = with pkgs; [
@@ -119,6 +119,7 @@ let
 
   custom = [
     (pkgs.callPackage ../../packages/shg { })
+    (pkgs.callPackage ../../packages/qbittorrent { inherit qbittorrent-src; })
   ];
 in
 {

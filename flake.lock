@@ -96,12 +96,30 @@
         "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
       }
     },
+    "qbittorrent-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796648597,
+        "narHash": "sha256-pFivrufmSt5bns/N3F0QXlAR/Yw4ttMaHvbupXHzOYQ=",
+        "owner": "qbittorrent",
+        "repo": "qBittorrent",
+        "rev": "2a76ea88dae5d3a47ce62ce9ff9c554ae2c43ec4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "qbittorrent",
+        "ref": "master",
+        "repo": "qBittorrent",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "catppuccin": "catppuccin",
         "home-manager": "home-manager",
         "impermanence": "impermanence",
         "nixpkgs": "nixpkgs",
+        "qbittorrent-src": "qbittorrent-src",
         "sops-nix": "sops-nix",
         "spicetify-nix": "spicetify-nix",
         "waterfox": "waterfox"
