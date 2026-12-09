@@ -1,0 +1,162 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Neodots - Propose audited upstream DSH source updates.
+#
+# Copyright (C) 2026 kaayzouee
+# Author: https://github.com/kaayzouee
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, version 3 of the License.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+# Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along
+# with this program. If not, see <https://www.gnu.org/licenses/>.
+
+name: Update DeepSeek Harness
+
+on:
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'packages/deepseek-harness/**'
+      - 'modules/programs/deepseek-harness.nix'
+      - '.github/workflows/update-deepseek-harness.yml'
+
+permissions: {}
+
+concurrency:
+  group: update-dsh-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.prepare.outputs.changed }}
+      revision: ${{ steps.prepare.outputs.revision }}
+      lock: ${{ steps.prepare.outputs.lock }}
+      deps: ${{ steps.prepare.outputs.deps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
+        with:
+          install_url: https://releases.nixos.org/nix/nix-2.34.7/install
+      - name: Resolve and verify source and dependency pins
+        id: prepare
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == pull_request ]]; then
+            nix flake lock
+          else
+            nix flake update deepseek-harness-src
+            if git diff --quiet -- flake.lock; then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          jq -c '.nodes | {"deepseek-harness-src": .["deepseek-harness-src"], "dsh-nixpkgs": .["dsh-nixpkgs"]}' flake.lock
+          revision="$(jq -er '.nodes["deepseek-harness-src"].locked.rev' flake.lock)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$EVENT" != pull_request ]] || ! git diff --quiet -- flake.lock || grep -q 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' packages/deepseek-harness/deps.json; then
+            python3 packages/deepseek-harness/update-deps.py
+          fi
+          git diff --exit-code -- . ':!flake.lock' ':!packages/deepseek-harness/deps.json' ':!packages/deepseek-harness/security-lock.patch'
+          if [[ "$EVENT" == pull_request ]]; then
+            git diff --exit-code -- flake.lock packages/deepseek-harness/deps.json packages/deepseek-harness/security-lock.patch
+          else
+            # A changed downstream lock patch requires a separate reviewed PR.
+            git diff --exit-code -- packages/deepseek-harness/security-lock.patch
+          fi
+          lock="$(base64 -w0 flake.lock)"
+          deps="$(base64 -w0 packages/deepseek-harness/deps.json)"
+          {
+            printf 'changed=true\n'
+            printf 'revision=%s\n' "$revision"
+            printf 'lock=%s\n' "$lock"
+            printf 'deps=%s\n' "$deps"
+          } >> "$GITHUB_OUTPUT"
+      - name: Audit frozen host dependency graph
+        if: steps.prepare.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          source="$(nix eval --no-update-lock-file --raw .#deepseek-harness.src)"
+          cp -r "$source" "$RUNNER_TEMP/dsh-host"
+          chmod -R u+w "$RUNNER_TEMP/dsh-host"
+          patch -d "$RUNNER_TEMP/dsh-host" -p1 < packages/deepseek-harness/security-overrides.patch
+          patch -d "$RUNNER_TEMP/dsh-host" -p1 < packages/deepseek-harness/security-lock.patch
+          nix shell .#deepseek-harness.nodeTool .#deepseek-harness.pnpmTool --no-update-lock-file -c pnpm --dir "$RUNNER_TEMP/dsh-host" audit --prod --audit-level high
+      - name: Build package and boot-test the web profile
+        if: steps.prepare.outputs.changed == 'true'
+        run: nix build .#deepseek-harness .#checks.x86_64-linux.dsh-web-boot --no-update-lock-file --no-link -L
+      - name: Install pinned plugins in an isolated profile
+        if: steps.prepare.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/dsh-plugin-home"
+          export DSH_HOME="$HOME/.dsh"
+          mkdir -p "$HOME"
+          nix run .#dsh-plugin-installer --no-update-lock-file
+
+  propose:
+    if: github.event_name != 'pull_request' && needs.build.outputs.changed == 'true'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Open source and dependency pin update PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.build.outputs.revision }}
+          LOCK_BASE64: ${{ needs.build.outputs.lock }}
+          DEPS_BASE64: ${{ needs.build.outputs.deps }}
+        run: |
+          set -euo pipefail
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          branch="automation/dsh-$REVISION"
+          git fetch --no-tags origin main
+          if [[ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]]; then
+            echo "::notice::main advanced; retry on next run"
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "::notice::Update branch already exists"
+            exit 0
+          fi
+          printf '%s' "$LOCK_BASE64" | base64 --decode > flake.lock
+          printf '%s' "$DEPS_BASE64" | base64 --decode > packages/deepseek-harness/deps.json
+          jq -e --arg rev "$REVISION" '.nodes["deepseek-harness-src"].locked | .rev == $rev and .owner == "deepseek-ai" and .repo == "deepseek-harness" and (.narHash | test("^sha256-[A-Za-z0-9+/]{43}=$"))' flake.lock >/dev/null
+          git show HEAD:flake.lock > "$RUNNER_TEMP/original-flake.lock"
+          diff -u <(jq -S 'del(.nodes["deepseek-harness-src"].locked)' "$RUNNER_TEMP/original-flake.lock") \
+            <(jq -S 'del(.nodes["deepseek-harness-src"].locked)' flake.lock)
+          jq -e 'keys == ["pnpmDepsHash", "pnpmIntegrity", "pnpmVersion"] and (.pnpmVersion | test("^11\\.\\d+\\.\\d+$")) and (.pnpmIntegrity | test("^sha512-[A-Za-z0-9+/]{86}==$")) and (.pnpmDepsHash | test("^sha256-[A-Za-z0-9+/]{43}=$")) and .pnpmDepsHash != "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="' packages/deepseek-harness/deps.json >/dev/null
+          git diff --check
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flake.lock packages/deepseek-harness/deps.json
+          git commit -m "chore(flake): update upstream DSH source"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore(flake): update DSH to ${REVISION:0:12}" \
+            --body "Updates official DSH source and frozen pnpm store pins. Host advisory audit, build, isolated web boot and plugin installation passed. Review upstream changes before merging; additional PR CI may need manual triggering."

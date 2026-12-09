@@ -48,3 +48,27 @@ path = "config/quickshell/neodots/assets/icons/*.svg"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 kaayzouee"
 SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = "packages/deepseek-harness/expose-internals-profile-resolution.patch"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "nixpkgs contributors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "packages/deepseek-harness/deps.json"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 kaayzouee"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = ["packages/deepseek-harness/security-overrides.patch", "packages/deepseek-harness/security-lock.patch"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 kaayzouee"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = "packages/deepseek-harness/tar-v8-compat.patch"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "DeepSeek Harness contributors; 2026 kaayzouee"
+SPDX-License-Identifier = "MIT"

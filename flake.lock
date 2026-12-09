@@ -21,6 +21,39 @@
         "type": "github"
       }
     },
+    "deepseek-harness-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796475296,
+        "narHash": "sha256-jg4NGpc3MJT919GAw75h5g9BPLPAgf2VxPPyLK330tg=",
+        "owner": "deepseek-ai",
+        "repo": "deepseek-harness",
+        "rev": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "deepseek-ai",
+        "ref": "master",
+        "repo": "deepseek-harness",
+        "type": "github"
+      }
+    },
+    "dsh-nixpkgs": {
+      "locked": {
+        "lastModified": 1796819110,
+        "narHash": "sha256-88N6s+TZJXhffIO18Bbmpkt13nHD7IyyiwOiMR51EIc=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e2c40abae203c4112f12d3ae7a283b0b4d93cc9d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e2c40abae203c4112f12d3ae7a283b0b4d93cc9d",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -116,6 +149,8 @@
     "root": {
       "inputs": {
         "catppuccin": "catppuccin",
+        "deepseek-harness-src": "deepseek-harness-src",
+        "dsh-nixpkgs": "dsh-nixpkgs",
         "home-manager": "home-manager",
         "impermanence": "impermanence",
         "nixpkgs": "nixpkgs",

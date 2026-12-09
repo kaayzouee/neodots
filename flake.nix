@@ -29,6 +29,14 @@
       flake = false;
     };
 
+    deepseek-harness-src = {
+      url = "github:deepseek-ai/deepseek-harness/master";
+      flake = false;
+    };
+
+    # DSH needs a newer Node than the system's pinned Nixpkgs provides.
+    dsh-nixpkgs.url = "github:NixOS/nixpkgs/e2c40abae203c4112f12d3ae7a283b0b4d93cc9d";
+
     catppuccin = {
       url = "github:catppuccin/nix/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -65,6 +73,8 @@
       self,
       nixpkgs,
       qbittorrent-src,
+      deepseek-harness-src,
+      dsh-nixpkgs,
       catppuccin,
       home-manager,
       spicetify-nix,
@@ -115,6 +125,7 @@
 
                 home-manager.extraSpecialArgs = {
                   inherit waterfox spicetify-nix;
+                  dshPackage = self.packages.${machine.system}.deepseek-harness;
                   neodots = config.neodots;
                 };
 
@@ -293,6 +304,21 @@
         {
           qbittorrent = pkgs.callPackage ./packages/qbittorrent { inherit qbittorrent-src; };
 
+          deepseek-harness =
+            dsh-nixpkgs.legacyPackages.${machine.system}.callPackage ./packages/deepseek-harness
+              {
+                inherit deepseek-harness-src;
+              };
+
+          dsh-plugin-installer =
+            builtins.elemAt
+              (import ./modules/programs/deepseek-harness.nix {
+                config.home.homeDirectory = "/unused";
+                inherit pkgs;
+                dshPackage = self.packages.${machine.system}.deepseek-harness;
+              }).home.packages
+              1;
+
           # Explicit opt-in: this QEMU test is intentionally outside default checks.
           dns-qemu = import ./tests/dns-qemu.nix { inherit pkgs; };
         };
@@ -375,6 +401,8 @@
                 python3 ${./tests/river-quickshell.py} ${pkgs.quickshell}/bin/qs
                 touch $out
               '';
+
+          dsh-web-boot = self.packages.${machine.system}.deepseek-harness.tests.web-boot;
 
           dsh-installer =
             let

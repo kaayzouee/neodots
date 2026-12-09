@@ -17,18 +17,23 @@
 # You should have received a copy of the GNU General Public License along
 # with this program. If not, see <https://www.gnu.org/licenses/>.
 
-# DSH is pinned by the existing flake.lock; SIWC is installed at an exact npm version.
+# DSH source and build dependencies are pinned; plugins are installed at exact versions.
 # Note: DSH maintains a mutable profile/pnpm lockfile, so plugin transitive
 # dependencies are not yet reproducible at the Nix store level.
 
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  dshPackage ? pkgs.deepseek-harness,
+  ...
+}:
 let
   installer = pkgs.writeShellApplication {
     name = "neodots-install-dsh-plugins";
     runtimeInputs = [
-      pkgs.deepseek-harness
-      pkgs.nodejs_24
-      pkgs.pnpm_11
+      dshPackage
+      (dshPackage.nodeTool or pkgs.nodejs_24)
+      (dshPackage.pnpmTool or pkgs.pnpm_11)
     ];
     text = ''
       set -euo pipefail
@@ -62,7 +67,7 @@ let
         ' "$manifest" "$name" "$version"
       }
       install_plugin "dsh-plugin-chatgpt-siwc" "0.9.7" "dsh-plugin-chatgpt-siwc@0.9.7"
-      install_plugin "@wenaixi/dsh-ponytail" "5.6.2" "@wenaixi/dsh-ponytail@5.6.2"
+      install_plugin "@wenaixi/dsh-ponytail" "5.6.10" "@wenaixi/dsh-ponytail@5.6.10"
       install_plugin "dsh-ghidra" "0.11.4" "dsh-ghidra@0.11.4"
       # Git sources use full immutable commits, never moving branches.
       install_plugin "dsh-nix-dev-shell" "0.3.0" "github:running-grass/dsh-nix-dev-shell#90d39a724613d151838faac7972e3a06693df56a"
@@ -73,7 +78,7 @@ let
 in
 {
   home.packages = [
-    pkgs.deepseek-harness
+    dshPackage
     installer
   ];
   systemd.user.services.neodots-dsh-plugins = {

@@ -1,0 +1,306 @@
+--- a/packages/connector/upstream-skills/src/archive.ts
++++ b/packages/connector/upstream-skills/src/archive.ts
+@@ -4,81 +4,66 @@
+ import { mkdir, writeFile } from 'node:fs/promises'
+ import { dirname, join } from 'node:path'
+ import { Readable } from 'node:stream'
+-import { pipeline } from 'node:stream/promises'
+-import type { ReadableStream } from 'node:stream/web'
+-import type { UpstreamSkillSelection, UpstreamSkillSet } from './types.ts'
+-
+-/** Entry types read as regular files. */
+-const FILE_TYPES: ReadonlySet<string> = new Set(['File', 'OldFile', 'ContiguousFile'])
+-
+-/** Whether a slash-separated path relative to the repository root is one of the selection's kept files. */
+-function isKept(selection: UpstreamSkillSelection, path: string): boolean {
+-  return path === selection.license || (path.startsWith(`${selection.directory}/`) && !selection.exclude.includes(path))
+-}
+-
+-/**
+- * Read the kept files of a commit archive whose entries all sit under one top-level directory.
+- * @param archive - the gzip tarball.
+- * @param selection - which files to keep.
+- * @param maxBytes - the most bytes the kept files may hold; reading stops at the entry that exceeds it.
+- * @returns the kept files keyed by their path relative to the repository root.
+- * @throws when an entry path is empty, `.`, `..`, or holds a backslash (on Windows node-tar has already turned backslashes
+- *   into slashes, so the segments they separate are checked instead), entries sit under more than one top-level
+- *   directory, a kept path is not a regular file or appears twice, the kept files exceed `maxBytes`, the license file is
+- *   missing, or the archive is malformed.
+- */
+-export async function readArchive(archive: Readable, selection: UpstreamSkillSelection, maxBytes: number): Promise<Map<string, Buffer>> {
+-  const files = new Map<string, Buffer>()
+-  const seen = new Set<string>()
+-  let root: string | undefined
+-  let bytes = 0
+-  let failure: Error | undefined
+-  const fail = (error: Error): void => {
+-    failure ??= error
+-    archive.destroy(failure)
+-  }
+-  // Loaded at the first download: the experimental Web preview's browser worker cannot evaluate node-tar, and the Service loads there.
+-  const { t: list } = await import('tar')
+-  const parser = list({
+-    strict: true,
+-    onReadEntry: (entry) => {
+-      if (failure !== undefined) return
+-      const segments = entry.path.replace(/\/$/u, '').split('/')
+-      if (segments.some(segment => segment === '' || segment === '.' || segment === '..' || segment.includes('\\'))) {
+-        fail(new Error(`the archive holds the unsafe path ${entry.path}`))
+-        return
+-      }
+-      const [top, ...rest] = segments
+-      root ??= top
+-      if (top !== root) {
+-        fail(new Error(`the archive holds ${entry.path} outside its top-level directory ${String(root)}`))
+-        return
+-      }
+-      const path = rest.join('/')
+-      if (rest.length === 0 || !isKept(selection, path) || entry.type === 'Directory') return
+-      if (!FILE_TYPES.has(entry.type)) {
+-        fail(new Error(`the archive holds ${path} as a ${entry.type}, not a regular file`))
+-        return
+-      }
+-      if (seen.has(path)) {
+-        fail(new Error(`the archive holds ${path} twice`))
+-        return
+-      }
+-      seen.add(path)
+-      bytes += entry.size
+-      if (bytes > maxBytes) {
+-        fail(new Error(`the kept files of the archive exceed ${String(maxBytes)} bytes`))
+-        return
+-      }
+-      const chunks: Buffer[] = []
+-      entry.on('data', (chunk: Buffer) => { chunks.push(chunk) })
+-      entry.on('end', () => { files.set(path, Buffer.concat(chunks)) })
+-    },
+-  })
+-  try {
+-    await pipeline(archive, parser)
+-  } catch (error) {
+-    throw failure ?? error
++import type { ReadableStream } from 'node:stream/web'
++import type { UpstreamSkillSelection, UpstreamSkillSet } from './types.ts'
++
++/** Entry types read as regular files. */
++const FILE_TYPES: ReadonlySet<string> = new Set(['File', 'OldFile', 'ContiguousFile'])
++
++/** Whether a slash-separated path relative to the repository root is one of the selection's kept files. */
++function isKept(selection: UpstreamSkillSelection, path: string): boolean {
++  return path === selection.license || (path.startsWith(`${selection.directory}/`) && !selection.exclude.includes(path))
++}
++
++/**
++ * Read the kept files of a commit archive whose entries all sit under one top-level directory.
++ * @param archive - the gzip tarball.
++ * @param selection - which files to keep.
++ * @param maxBytes - the most bytes the kept files may hold; reading stops at the entry that exceeds it.
++ * @returns the kept files keyed by their path relative to the repository root.
++ * @throws when an entry path is empty, `.`, `..`, or holds a backslash (on Windows node-tar has already turned backslashes
++ *   into slashes, so the segments they separate are checked instead), entries sit under more than one top-level
++ *   directory, a kept path is not a regular file or appears twice, the kept files exceed `maxBytes`, the license file is
++ *   missing, or the archive is malformed.
++ */
++export async function readArchive(archive: Readable, selection: UpstreamSkillSelection, maxBytes: number): Promise<Map<string, Buffer>> {
++  const files = new Map<string, Buffer>()
++  const seen = new Set<string>()
++  let root: string | undefined
++  let bytes = 0
++  // tar 8 exposes async entries rather than Node streams. Consume only kept file bodies.
++  // Loaded at the first download: the experimental Web preview cannot evaluate node-tar.
++  const { entries } = await import('tar')
++  try {
++    for await (const entry of entries(archive, { strict: true })) {
++      const segments = entry.path.replace(/\/$/u, '').split('/')
++      if (segments.some(segment => segment === '' || segment === '.' || segment === '..' || segment.includes('\\'))) {
++        throw new Error(`the archive holds the unsafe path ${entry.path}`)
++      }
++      const [top, ...rest] = segments
++      root ??= top
++      if (top !== root) {
++        throw new Error(`the archive holds ${entry.path} outside its top-level directory ${String(root)}`)
++      }
++      const path = rest.join('/')
++      if (rest.length === 0 || !isKept(selection, path) || entry.type === 'Directory') continue
++      if (!FILE_TYPES.has(entry.type)) {
++        throw new Error(`the archive holds ${path} as a ${entry.type}, not a regular file`)
++      }
++      if (seen.has(path)) throw new Error(`the archive holds ${path} twice`)
++      seen.add(path)
++      // Check the declared size before allocating, then check the consumed bytes.
++      if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > maxBytes - bytes) {
++        throw new Error(`the kept files of the archive exceed ${String(maxBytes)} bytes`)
++      }
++      const content = Buffer.from(await entry.bytes())
++      if (content.length !== entry.size) throw new Error(`the archive holds a truncated file ${path}`)
++      bytes += content.length
++      files.set(path, content)
++    }
++  } catch (error) {
++    archive.destroy()
++    throw error
+   }
+   if (!files.has(selection.license)) throw new Error(`the archive holds no ${selection.license}`)
+   return files
+--- a/apps/plugin-market-generator/src/fetchers.ts
++++ b/apps/plugin-market-generator/src/fetchers.ts
+@@ -10,86 +10,79 @@
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { promisify } from 'node:util'
+-import { Parser, type ReadEntry } from 'tar'
+-import { PackageFiles, type FileEntry } from './files.ts'
+-import { readManifest, type Manifest } from './packages.ts'
+-
+-const run = promisify(execFile)
+-
+-/** Public npm registry whose package identity permits npm download statistics. */
+-export const PUBLIC_NPM_REGISTRY = 'https://registry.npmjs.org/'
+-
+-/** Network limits for one source. */
+-export interface FetchLimits {
+-  readonly timeoutMs: number
+-  /** Largest npm tarball accepted, in bytes, both compressed and unpacked. */
+-  readonly maxTarballBytes: number
+-}
+-
+-/** The registry document of one npm package; only the fields the generator reads are typed. */
+-export interface Packument {
+-  readonly 'dist-tags'?: { readonly latest?: unknown }
+-  readonly time?: Readonly<Record<string, unknown>>
+-  readonly versions?: Readonly<Record<string, Manifest & { readonly dist?: { readonly tarball?: unknown; readonly integrity?: unknown } }>>
+-}
+-
+-/**
+- * Hash a value into a short cache-path component.
+- * @param value - the identity to hash.
+- * @returns 24 hexadecimal characters.
+- */
+-export function cacheKey(value: string): string {
+-  return createHash('sha256').update(value).digest('hex').slice(0, 24)
+-}
+-
+-/**
+- * Read the registry document of an npm package.
+- * @param registry - registry base URL ending in `/`.
+- * @param name - package name.
+- * @param limits - request deadline.
+- * @returns the parsed document.
+- */
+-export async function npmPackument(registry: string, name: string, limits: FetchLimits): Promise<Packument> {
+-  const response = await fetch(new URL(name.replace('/', '%2f'), registry), { signal: AbortSignal.timeout(limits.timeoutMs) })
+-  if (!response.ok) throw new Error(`${name}: registry answered HTTP ${response.status}`)
+-  return await response.json() as Packument
+-}
+-
+-/** Whether `bytes` match one supported hash of a subresource-integrity string. */
+-function matchesIntegrity(bytes: Uint8Array, integrity: string): boolean {
+-  const supported = new Set(getHashes())
+-  const hashes = integrity.trim().split(/\s+/u).map(token => /^(sha\d+)-([A-Za-z0-9+/=]+)/u.exec(token)).filter(match => match !== null)
+-  const usable = hashes.filter(([, algorithm]) => supported.has(algorithm as string))
+-  return usable.length > 0 && usable.some(([, algorithm, digest]) => createHash(algorithm as string).update(bytes).digest('base64') === digest)
+-}
+-
+-/** Unpack the regular files of an npm tarball below its top directory, without `node_modules`, into memory. */
+-function unpack(bytes: Uint8Array, label: string, maxBytes: number): Promise<PackageFiles> {
+-  return new Promise((resolve, reject) => {
+-    const files = new Map<string, FileEntry>()
+-    let total = 0
+-    const parser = new Parser({ strict: true })
+-    parser.on('entry', (entry: ReadEntry) => {
+-      const path = PackageFiles.resolve('', entry.path.split('/').slice(1).join('/'))
+-      if (entry.type !== 'File' || path === undefined || path === '' || path.split('/').includes('node_modules')) {
+-        entry.resume()
+-        return
+-      }
+-      const chunks: Buffer[] = []
+-      entry.on('data', (chunk: Buffer) => {
+-        total += chunk.length
+-        if (total > maxBytes) parser.abort(new Error(`unpacked tarball exceeds ${maxBytes} bytes`))
+-        else chunks.push(chunk)
+-      })
+-      entry.on('end', () => {
+-        const contents = Buffer.concat(chunks)
+-        files.set(path, { size: contents.length, read: () => Promise.resolve(contents) })
+-      })
+-    })
+-    parser.on('error', (error: Error) => { reject(new Error(`${label}: ${error.message}`)) })
+-    parser.on('end', () => { resolve(new PackageFiles(files)) })
+-    parser.end(Buffer.from(bytes))
+-  })
++import { entries } from 'tar'
++import { PackageFiles, type FileEntry } from './files.ts'
++import { readManifest, type Manifest } from './packages.ts'
++
++const run = promisify(execFile)
++
++/** Public npm registry whose package identity permits npm download statistics. */
++export const PUBLIC_NPM_REGISTRY = 'https://registry.npmjs.org/'
++
++/** Network limits for one source. */
++export interface FetchLimits {
++  readonly timeoutMs: number
++  /** Largest npm tarball accepted, in bytes, both compressed and unpacked. */
++  readonly maxTarballBytes: number
++}
++
++/** The registry document of one npm package; only the fields the generator reads are typed. */
++export interface Packument {
++  readonly 'dist-tags'?: { readonly latest?: unknown }
++  readonly time?: Readonly<Record<string, unknown>>
++  readonly versions?: Readonly<Record<string, Manifest & { readonly dist?: { readonly tarball?: unknown; readonly integrity?: unknown } }>>
++}
++
++/**
++ * Hash a value into a short cache-path component.
++ * @param value - the identity to hash.
++ * @returns 24 hexadecimal characters.
++ */
++export function cacheKey(value: string): string {
++  return createHash('sha256').update(value).digest('hex').slice(0, 24)
++}
++
++/**
++ * Read the registry document of an npm package.
++ * @param registry - registry base URL ending in `/`.
++ * @param name - package name.
++ * @param limits - request deadline.
++ * @returns the parsed document.
++ */
++export async function npmPackument(registry: string, name: string, limits: FetchLimits): Promise<Packument> {
++  const response = await fetch(new URL(name.replace('/', '%2f'), registry), { signal: AbortSignal.timeout(limits.timeoutMs) })
++  if (!response.ok) throw new Error(`${name}: registry answered HTTP ${response.status}`)
++  return await response.json() as Packument
++}
++
++/** Whether `bytes` match one supported hash of a subresource-integrity string. */
++function matchesIntegrity(bytes: Uint8Array, integrity: string): boolean {
++  const supported = new Set(getHashes())
++  const hashes = integrity.trim().split(/\s+/u).map(token => /^(sha\d+)-([A-Za-z0-9+/=]+)/u.exec(token)).filter(match => match !== null)
++  const usable = hashes.filter(([, algorithm]) => supported.has(algorithm as string))
++  return usable.length > 0 && usable.some(([, algorithm, digest]) => createHash(algorithm as string).update(bytes).digest('base64') === digest)
++}
++
++/** Unpack the regular files of an npm tarball below its top directory, without `node_modules`, into memory. */
++async function unpack(bytes: Uint8Array, label: string, maxBytes: number): Promise<PackageFiles> {
++  const files = new Map<string, FileEntry>()
++  let total = 0
++  try {
++    for await (const entry of entries(bytes, { strict: true })) {
++      const path = PackageFiles.resolve('', entry.path.split('/').slice(1).join('/'))
++      if (entry.type !== 'File' || path === undefined || path === '' || path.split('/').includes('node_modules')) continue
++      if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > maxBytes - total) {
++        throw new Error(`unpacked tarball exceeds ${maxBytes} bytes`)
++      }
++      const contents = Buffer.from(await entry.bytes())
++      if (contents.length !== entry.size) throw new Error(`truncated tarball entry ${path}`)
++      total += contents.length
++      files.set(path, { size: contents.length, read: () => Promise.resolve(contents) })
++    }
++  } catch (error) {
++    throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
++  }
++  return new PackageFiles(files)
+ }
+ 
+ /**
