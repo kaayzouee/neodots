@@ -24,6 +24,11 @@
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz";
 
+    qbittorrent-src = {
+      url = "github:qbittorrent/qBittorrent/master";
+      flake = false;
+    };
+
     catppuccin = {
       url = "github:catppuccin/nix/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -59,6 +64,7 @@
     {
       self,
       nixpkgs,
+      qbittorrent-src,
       catppuccin,
       home-manager,
       spicetify-nix,
@@ -79,7 +85,7 @@
           system = machine.system;
 
           specialArgs = {
-            inherit waterfox;
+            inherit waterfox qbittorrent-src;
           };
 
           modules = [
@@ -280,10 +286,16 @@
       # ─────────────────────────── Formatter ────────────────────────────
       formatter.${machine.system} = nixpkgs.legacyPackages.${machine.system}.nixfmt-tree;
 
-      # Explicit opt-in: this QEMU test is intentionally outside default checks.
-      packages.${machine.system}.dns-qemu = import ./tests/dns-qemu.nix {
-        pkgs = nixpkgs.legacyPackages.${machine.system};
-      };
+      packages.${machine.system} =
+        let
+          pkgs = nixpkgs.legacyPackages.${machine.system};
+        in
+        {
+          qbittorrent = pkgs.callPackage ./packages/qbittorrent { inherit qbittorrent-src; };
+
+          # Explicit opt-in: this QEMU test is intentionally outside default checks.
+          dns-qemu = import ./tests/dns-qemu.nix { inherit pkgs; };
+        };
 
       # ─────────────────────────── Checks ───────────────────────────────
       checks.${machine.system} =

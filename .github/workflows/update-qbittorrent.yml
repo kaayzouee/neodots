@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Neodots - Propose reviewed qBittorrent source updates.
+#
+# Copyright (C) 2026 kaayzouee
+# Author: https://github.com/kaayzouee
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, version 3 of the License.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+# Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along
+# with this program. If not, see <https://www.gnu.org/licenses/>.
+
+name: Update qBittorrent
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-qbittorrent
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      revision: ${{ steps.update.outputs.revision }}
+      lock: ${{ steps.update.outputs.lock }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
+        with:
+          install_url: https://releases.nixos.org/nix/nix-2.34.7/install
+      - name: Update and build
+        id: update
+        run: |
+          set -euo pipefail
+          nix flake update qbittorrent-src
+          git diff --exit-code -- . ':!flake.lock'
+          if git diff --quiet -- flake.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          nix build .#qbittorrent --no-update-lock-file --no-link -L
+          revision="$(jq -er '.nodes["qbittorrent-src"].locked.rev' flake.lock)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          lock="$(base64 -w0 flake.lock)"
+          {
+            printf 'changed=true\n'
+            printf 'revision=%s\n' "$revision"
+            printf 'lock=%s\n' "$lock"
+          } >> "$GITHUB_OUTPUT"
+
+  propose:
+    if: needs.build.outputs.changed == 'true'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Open lock-only pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.build.outputs.revision }}
+          LOCK_BASE64: ${{ needs.build.outputs.lock }}
+        run: |
+          set -euo pipefail
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          branch="automation/qbittorrent-$REVISION"
+          git fetch --no-tags origin main
+          if [[ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]]; then
+            echo "::notice::main advanced; retry on the next run"
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "::notice::Update branch already exists"
+            exit 0
+          fi
+          printf '%s' "$LOCK_BASE64" | base64 --decode > flake.lock
+          jq -e --arg rev "$REVISION" '.nodes["qbittorrent-src"].locked.rev == $rev and (.nodes["qbittorrent-src"].locked.narHash | type == "string")' flake.lock >/dev/null
+          # Reject changes outside the expected locked source, even if the build job
+          # returns a malformed or unexpected lock file.
+          git show HEAD:flake.lock > "$RUNNER_TEMP/original-flake.lock"
+          diff -u <(jq -S 'del(.nodes["qbittorrent-src"].locked)' "$RUNNER_TEMP/original-flake.lock") \
+            <(jq -S 'del(.nodes["qbittorrent-src"].locked)' flake.lock)
+          git diff --check
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flake.lock
+          git commit -m "chore(flake): update qBittorrent source"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore(flake): update qBittorrent to ${REVISION:0:12}" \
+            --body "Updates the locked upstream qBittorrent revision to $REVISION. The standalone package built successfully in the read-only job. Review upstream changes before merging; additional PR CI may need a manual trigger because this PR uses GITHUB_TOKEN."

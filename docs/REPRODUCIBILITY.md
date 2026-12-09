@@ -68,6 +68,26 @@ security sandbox. The DSH service installs version-pinned **direct** plugins to
 mutable per-user state with install scripts disabled; [the supply-chain audit](security/SECURITY-AUDIT.md#sec-07--reproducibility-stops-before-mutable-dsh-profile-dependencies)
 documents the remaining closure/advisory boundary.
 
+## qBittorrent upstream source
+
+The system installs qBittorrent from the non-flake `qbittorrent-src` input
+tracking upstream `master`. The lock file pins the exact commit and NAR hash;
+the Nixpkgs derivation supplies the build dependencies and Qt/Wayland wrappers.
+Only qBittorrent itself is forced to build rather than use a binary substitute.
+
+To update just qBittorrent, review the upstream commit and run:
+
+```sh
+nix flake update qbittorrent-src
+git diff -- flake.lock
+nix build .#qbittorrent --no-update-lock-file --no-link -L
+```
+
+Commit the reviewed lock file with the update. A scheduled workflow can propose
+lock-only updates after compiling the package; it never merges or deploys them.
+A development snapshot may contain regressions or incompatible dependency
+requirements. A source hash establishes integrity, not upstream trust.
+
 ## Persistent state and disaster recovery
 
 The optional [impermanence module](../modules/system/persistence.nix) requires
