@@ -20,12 +20,45 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 -->
 # DeepSeek Harness + ChatGPT SIWC
 
-The primary Home Manager user receives `pkgs.deepseek-harness` from the
-already-pinned `nixpkgs` flake input. The package is currently DSH
-`0.2.1-rc.3` at the locked nixpkgs revision. Neither `river` nor
+The primary Home Manager user receives DSH built from the official
+`deepseek-ai/deepseek-harness` master commit pinned by `deepseek-harness-src`
+in `flake.lock`. The separately locked `dsh-nixpkgs` toolchain provides a newer
+Node 24 without changing the system Nixpkgs pin. Neither `river` nor
 `guest` receives the package or the SIWC plugin.
 
-The `neodots-dsh-plugins` user service provisions five compatible pinned DSH plugins
+The initial upstream candidate is 0.2.3-alpha.4 at
+`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`. The source, toolchain, patched pnpm store hash and generated security lock
+patch are pinned. Build and audit verification remain required before merging. The old fork is no longer a source input.
+
+To update the source and refresh the frozen dependency store hash:
+
+```sh
+nix flake update deepseek-harness-src
+python3 packages/deepseek-harness/update-deps.py
+nix build .#deepseek-harness .#checks.x86_64-linux.dsh-web-boot -L
+```
+
+The daily updater proposes changes for review; it does not merge or deploy.
+
+### Temporary downstream security patch
+
+The initial official host audit reported 1 critical, 33 high, 27 moderate and
+5 low advisories; all six isolated plugin audits passed. The original Zod
+advisory is fixed upstream. `security-overrides.patch` pins the reported fixes
+for cross-spawn, MCP SDK/server, Vite, body-parser, happy-dom, ws and tar.
+`security-lock.patch` must contain the matching pnpm-generated lock diff;
+both patches are applied to the fixed-output dependency fetch and offline build,
+and the host audit examines the same patched lock. No advisory is suppressed.
+The bootstrap CI generated the committed lock diff and verified the new
+store hash (run 48306252151). A daily
+update that cannot apply these patches fails closed; remove or refresh them
+when upstream incorporates the fixes. Major-version overrides (tar, happy-dom)
+need particular compatibility review. The patched host audit passed on 2026-12-09 with no critical or high
+advisories (18 moderate and 4 low remain); all six isolated plugin audits
+also passed. Issue #12 remains open pending the installed closure and runtime
+checks.
+
+The `neodots-dsh-plugins` user service attempts to provision five pinned DSH plugins
 into the `web` profile when their installed name/version or declared source differs.
 For npm packages it checks the exact saved version; for Git packages it checks the
 full commit source. The installer uses the DSH plugin manager, disables npm install
@@ -46,9 +79,10 @@ flow. Do not store ChatGPT tokens or DSH profile state in Git.
 
 ## Reproducibility boundary
 
-- **Nix package:** reproducible, because `flake.lock` pins nixpkgs, the
-  DSH source and its pnpm dependency hashes are defined by the nixpkgs
-  derivation.
+- **Nix package:** the upstream source and DSH toolchain are pinned in
+  `flake.lock`, and `packages/deepseek-harness/deps.json` pins pnpm and the
+  fixed-output dependency store hash. Builds and runtime checks must pass
+  before accepting a source update.
 - **SIWC version:** exactly pinned to `0.9.7`, with a startup check; it
   will not silently switch to npm's `latest` tag.
 - **SIWC dependency graph:** **not yet fully reproducible**. The DSH plugin
@@ -69,15 +103,20 @@ profile containing personal ChatGPT credentials with other users.
 | Name | Pin |
 | --- | --- |
 | dsh-plugin-chatgpt-siwc | npm 0.9.7 |
-| @wenaixi/dsh-ponytail | npm 5.6.2 |
+| @wenaixi/dsh-ponytail | npm 5.6.10 |
 | dsh-ghidra | npm 0.11.4 |
 | dsh-nix-dev-shell | running-grass/dsh-nix-dev-shell at `90d39a724613d151838faac7972e3a06693df56a` |
 | @dsh-lsp-packs/dsh-lsp-java | **Quarantined: not provisioned.** CI still monitors commit `258bb6409c504fa1eed20b6f70d13009522ca0ce`. |
 | dsh-github-ci | npm 1.0.0 |
 
+Ponytail 5.6.2 was rejected by DSH 0.2.3-alpha.4. The newer upstream release
+[v5.6.10](https://github.com/Wenaixi/dsh-ponytail/tree/v5.6.10) declares
+`engines.dsh: >=0.2.2-rc.1 <=0.2.3-alpha.4`. Its exact npm pin and audit
+matrix have been updated together; installation and runtime verification
+remain required. No compatibility exemption is granted.
+
 The Java LSP package declares an upstream DSH compatibility range below
-`0.2.0`. It **has not been validated** with the nixpkgs DSH
-`0.2.1-rc.3` package. Its build may require an allowed Git dependency
+`0.2.0`. It **has not been validated** with the upstream DSH snapshot. Its build may require an allowed Git dependency
 prepare script; the installer deliberately uses `--ignore-scripts` and
 does not grant build-script permission automatically. In particular, the
 Java LSP plugin also requires `jdtls` and a compatible DSH LSP base.
@@ -93,7 +132,9 @@ reproducible Nix derivation.
 at **03:17 UTC** and on manual dispatch or relevant pull requests. Its Actions
 are pinned to reviewed commit IDs. It audits fresh dependency resolutions of the
 six exact pinned package sources with `npm audit --audit-level=high`, excluding
-development dependencies but retaining optional and peer dependency declarations.
+development dependencies. The isolated plugin audit matches host-provided
+peer resolution with `--legacy-peer-deps` and retains optional runtime
+dependencies; it is not proof of peer compatibility.
 GitHub sources are retrieved by verified commit SHA without invoking their
 lifecycle scripts. This is **not** an audit of the installed profile lockfile;
 resolved peers can differ from those supplied by the running DSH host.
@@ -101,14 +142,13 @@ It reports the known Java compatibility mismatch as a warning, not a failing gat
 Scheduled jobs require the workflow to be on the repository's default branch;
 GitHub Actions scheduling can be delayed.
 
-The 2026-11-03 UTC audit of SIWC's fresh peer graph selected DSH peer packages
-`0.2.1-rc.5` and Zod `4.4.3`. It failed with six high-severity dependency entries
-from [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
-(Zod memory exhaustion; fixed in `4.6.6`), including propagated dependents—not six
-independent vulnerabilities. The other five source audits passed. This does not
-establish the versions or exploitability of the pinned DSH runtime closure.
-Keep the failure visible; review upstream constraints before changing pins or
-adding overrides. Ignoring peer dependencies hides this finding rather than fixing it.
+The original Zod advisory [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
+is addressed in the candidate upstream lockfile (Zod 4.6.6), which also pins
+Undici 6.29.1, 7.30.2 and 8.12.4. This is not evidence that the complete
+host closure is clean. The independent blocking `pnpm audit --prod --audit-level high`
+job audits the exact source lockfile, and the Nix install check rejects
+vulnerable Zod versions. Keep issue #12 open until the actual installed
+closure, web boot and plugin compatibility have been verified.
 
 This is a dependency-advisory check, **not a full malware/security scan**.
 It does not exercise runtime code, prove absence of credential exfiltration,
@@ -134,3 +174,10 @@ and Git pins, name/version/source mismatches, missing manifests, and the default
 `HOME/.dsh` path. It requires Nix, Python 3, Bash and Node, but no network,
 credentials, real profile access, or activation. A pre-evaluated installer text
 file can be passed as its sole argument for sandboxed checks.
+
+The tar security upgrade requires a downstream API migration
+(`tar-v8-compat.patch`) for upstream skill archives and the plugin market
+generator. It uses tar 8's asynchronous entry iterator, preserves strict
+parsing, path/type/duplicate checks and byte limits, and does not downgrade
+the dependency or disable TypeScript checks. Remove it when upstream
+migrates to the fixed tar release.

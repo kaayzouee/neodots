@@ -207,6 +207,20 @@ Evidence: [primary groups/sudo](../../modules/system/users.nix#L26-L72),
 
 ### SEC-07 — Reproducibility stops before mutable DSH profile dependencies
 
+Update (2026-12-09): the candidate official DSH upstream commit
+`da0d9842537f4ce472691d53ad9467eaa5a0b0a8` resolves Zod to 4.6.6, which
+addresses the original advisory in the source lock. The historical findings
+below remain evidence of the earlier Nixpkgs host. Issue #12 stays open until
+the candidate dependency store, built closure, blocking host audit and
+runtime/plugin checks are verified. Initial upstream audit: 1 critical, 33 high,
+27 moderate and 5 low advisories; six plugin audits passed. Temporary exact
+security overrides and the CI-generated lock patch are committed, not audit
+exceptions. The patched host production audit passed on 2026-12-09 (0 critical,
+0 high, 18 moderate, 4 low); runtime tests and the installed closure
+remain unverified.
+The new updater does not approve or
+deploy upstream commits automatically.
+
 **Medium, confirmed boundary; several controls implemented.**
 Evidence: [DSH installer](../../modules/programs/deepseek-harness.nix#L20-L70),
 [locked nixpkgs](../../flake.lock#L86-L97),
