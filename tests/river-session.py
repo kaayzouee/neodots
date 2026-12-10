@@ -22,6 +22,7 @@ import os
 from pathlib import Path
 import select
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -90,3 +91,47 @@ with tempfile.TemporaryDirectory(prefix="river-session-test-") as temporary:
         else:
             assert started < events.index("kwm ") < stopped
 print("River session startup, failure, scale and signal cleanup checks passed.")
+
+# Exercise the production guard with a disposable Unix socket and notification
+# endpoint. Closing a real connection must work even with a stale socket file.
+with tempfile.TemporaryDirectory(prefix="river-guard-") as temporary:
+    work = Path(temporary)
+    display = work / "wayland-1"
+    notify = work / "notify"
+    guard = SCRIPT.with_name("session-guard.py")
+    env = os.environ | {
+        "XDG_RUNTIME_DIR": str(work),
+        "WAYLAND_DISPLAY": display.name,
+        "NOTIFY_SOCKET": str(notify),
+    }
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener, \
+            socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as readiness:
+        listener.bind(str(display))
+        listener.listen()
+        listener.settimeout(5)
+        readiness.bind(str(notify))
+        readiness.settimeout(5)
+        process = subprocess.Popen([sys.executable, str(guard)], env=env)
+        try:
+            connection, _ = listener.accept()
+            with connection:
+                assert readiness.recv(1024) == b"READY=1"
+                assert process.poll() is None
+            assert process.wait(timeout=5) == 0
+            assert display.is_socket(), "test must retain the stale socket path"
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+
+        env["WAYLAND_DISPLAY"] = "missing"
+        result = subprocess.run([sys.executable, str(guard)], env=env,
+                                capture_output=True, timeout=5)
+        assert result.returncode != 0, "missing compositor must fail startup"
+        readiness.setblocking(False)
+        try:
+            readiness.recv(1024)
+            raise AssertionError("guard reported readiness without a compositor")
+        except BlockingIOError:
+            pass
+print("River guard connection readiness, disconnect and failed startup checks passed.")

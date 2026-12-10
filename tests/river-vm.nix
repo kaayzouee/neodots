@@ -114,6 +114,7 @@ pkgs.testers.runNixOSTest {
     with subtest("real River starts KWM and the supervised Quickshell"):
         machine.succeed(user("systemctl --user start river-ci.service"))
         machine.wait_until_succeeds(user("systemctl --user is-active --quiet neodots-quickshell.service"), timeout=90)
+        machine.succeed(user("systemctl --user is-active --quiet neodots-river-guard.service"))
         manager_environment = machine.succeed(user("systemctl --user show-environment"))
         wayland = next(line.split("=", 1)[1] for line in manager_environment.splitlines() if line.startswith("WAYLAND_DISPLAY="))
         machine.succeed("test -S /run/user/1000/" + shlex.quote(wayland))
@@ -147,10 +148,25 @@ pkgs.testers.runNixOSTest {
 
     with subtest("compositor shutdown stops the shell despite a lingering user manager"):
         machine.succeed(user("systemctl --user stop river-ci.service"))
-        machine.wait_until_succeeds(user("! systemctl --user is-active --quiet neodots-river-session.target"), timeout=30)
-        machine.wait_until_succeeds(user("! systemctl --user is-active --quiet neodots-quickshell.service"), timeout=30)
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-river-session.target) = inactive"), timeout=30)
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-river-guard.service) = inactive"), timeout=30)
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-quickshell.service) = inactive"), timeout=30)
         machine.wait_until_succeeds(user("! systemctl --user is-active --quiet river-ci-client.service"), timeout=30)
         machine.fail("pgrep -u ci -x kwm")
+        machine.succeed("systemctl is-active --quiet user@1000.service")
+
+    with subtest("SIGKILL of the compositor group cannot strand the shell"):
+        wayland = ""
+        machine.succeed(user("systemctl --user start river-ci.service"))
+        machine.wait_until_succeeds(user("systemctl --user is-active --quiet neodots-river-session.target"), timeout=90)
+        machine.wait_until_succeeds(user("systemctl --user is-active --quiet neodots-quickshell.service"), timeout=90)
+        machine.succeed(user("systemctl --user is-active --quiet neodots-river-guard.service"))
+        machine.wait_until_succeeds("pgrep -u ci -x kwm", timeout=90)
+        machine.succeed(user("systemctl --user kill --kill-whom=all --signal=KILL river-ci.service"))
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-river-session.target) = inactive"), timeout=30)
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-river-guard.service) = inactive"), timeout=30)
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-quickshell.service) = inactive"), timeout=30)
+        machine.wait_until_succeeds("! pgrep -u ci -x kwm", timeout=30)
         machine.succeed("systemctl is-active --quiet user@1000.service")
   '';
 }

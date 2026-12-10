@@ -62,5 +62,23 @@ in
   systemd.user.targets.neodots-river-session.Unit = {
     Description = "Neodots River session";
     PartOf = [ "graphical-session.target" ];
+    BindsTo = [ "neodots-river-guard.service" ];
+    After = [ "neodots-river-guard.service" ];
+  };
+
+  # River can terminate its init process group before the EXIT trap completes.
+  # Keep the compositor connection in the user manager's separate cgroup.
+  systemd.user.services.neodots-river-guard = {
+    Unit = {
+      Description = "Neodots River Wayland connection guard";
+      PartOf = [ "neodots-river-session.target" ];
+    };
+    Service = {
+      Type = "notify";
+      NotifyAccess = "main";
+      ExecStart = "${pkgs.python3}/bin/python3 ${./session-guard.py}";
+      Restart = "no";
+      TimeoutStartSec = "10s";
+    };
   };
 }
