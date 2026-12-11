@@ -31,7 +31,8 @@ wlr-randr 2>/dev/null |
   done
 
 wm_pid=
-# Invoked indirectly by the EXIT trap, including failed startup.
+# Invoked indirectly by the EXIT trap, including failed startup. The separate
+# systemd connection guard also stops the target if River kills this process.
 # shellcheck disable=SC2329
 cleanup() {
   systemctl --user stop neodots-river-session.target || true

@@ -111,9 +111,26 @@ pkgs.testers.runNixOSTest {
     def pid(unit):
         return machine.succeed(user("systemctl --user show --property=MainPID --value " + unit)).strip()
 
+    def shell_restart_count():
+        journal = machine.succeed(user("journalctl --user -u neodots-quickshell.service --no-pager -o cat"))
+        return journal.count("Scheduled restart job")
+
+    def assert_shell_stopped(restarts):
+        # Qt may exit nonzero on a broken Wayland connection before systemd
+        # finishes its dependency stop job. A failed unit can still be stopped;
+        # do not hide its exit status or confuse it with a running restart loop.
+        stopped = user("case $(systemctl --user show -p ActiveState --value neodots-quickshell.service) in inactive|failed) test $(systemctl --user show -p MainPID --value neodots-quickshell.service) = 0 ;; *) exit 1 ;; esac")
+        machine.wait_until_succeeds(stopped, timeout=30)
+        # Observe beyond RestartSec=1s, then require no new restart attempts.
+        machine.succeed("sleep 3")
+        machine.succeed(stopped)
+        machine.fail(user("systemctl --user list-jobs --no-legend --no-pager | grep -F neodots-quickshell.service"))
+        assert shell_restart_count() == restarts, "Quickshell restarted after River stopped"
+
     with subtest("real River starts KWM and the supervised Quickshell"):
         machine.succeed(user("systemctl --user start river-ci.service"))
         machine.wait_until_succeeds(user("systemctl --user is-active --quiet neodots-quickshell.service"), timeout=90)
+        machine.succeed(user("systemctl --user is-active --quiet neodots-river-guard.service"))
         manager_environment = machine.succeed(user("systemctl --user show-environment"))
         wayland = next(line.split("=", 1)[1] for line in manager_environment.splitlines() if line.startswith("WAYLAND_DISPLAY="))
         machine.succeed("test -S /run/user/1000/" + shlex.quote(wayland))
@@ -146,11 +163,30 @@ pkgs.testers.runNixOSTest {
         machine.succeed("printf '%s\\n' river-test-password | pamtester swaylock ci authenticate")
 
     with subtest("compositor shutdown stops the shell despite a lingering user manager"):
+        restarts = shell_restart_count()
+        assert restarts >= 1, "expected the earlier supervised shell crash recovery in the journal"
         machine.succeed(user("systemctl --user stop river-ci.service"))
-        machine.wait_until_succeeds(user("! systemctl --user is-active --quiet neodots-river-session.target"), timeout=30)
-        machine.wait_until_succeeds(user("! systemctl --user is-active --quiet neodots-quickshell.service"), timeout=30)
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-river-session.target) = inactive"), timeout=30)
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-river-guard.service) = inactive"), timeout=30)
+        assert_shell_stopped(restarts)
         machine.wait_until_succeeds(user("! systemctl --user is-active --quiet river-ci-client.service"), timeout=30)
         machine.fail("pgrep -u ci -x kwm")
+        machine.succeed("systemctl is-active --quiet user@1000.service")
+
+    with subtest("SIGKILL of the compositor group cannot strand the shell"):
+        wayland = ""
+        machine.succeed(user("systemctl --user start river-ci.service"))
+        machine.wait_until_succeeds(user("systemctl --user is-active --quiet neodots-river-session.target"), timeout=90)
+        machine.wait_until_succeeds(user("systemctl --user is-active --quiet neodots-quickshell.service"), timeout=90)
+        machine.succeed(user("systemctl --user is-active --quiet neodots-river-guard.service"))
+        machine.wait_until_succeeds("pgrep -u ci -x kwm", timeout=90)
+        machine.wait_until_succeeds(user("test $(journalctl --user -u neodots-quickshell.service --no-pager | grep -c 'Configuration Loaded') -ge 3"), timeout=60)
+        restarts = shell_restart_count()
+        machine.succeed(user("systemctl --user kill --kill-whom=all --signal=KILL river-ci.service"))
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-river-session.target) = inactive"), timeout=30)
+        machine.wait_until_succeeds(user("test $(systemctl --user show -p ActiveState --value neodots-river-guard.service) = inactive"), timeout=30)
+        assert_shell_stopped(restarts)
+        machine.wait_until_succeeds("! pgrep -u ci -x kwm", timeout=30)
         machine.succeed("systemctl is-active --quiet user@1000.service")
   '';
 }

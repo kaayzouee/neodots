@@ -73,6 +73,8 @@ in
       Unit = {
         Description = "Neodots Quickshell shell";
         PartOf = [ "neodots-river-session.target" ];
+        BindsTo = [ "neodots-river-guard.service" ];
+        After = [ "neodots-river-guard.service" ];
         StartLimitIntervalSec = 30;
         StartLimitBurst = 5;
       };

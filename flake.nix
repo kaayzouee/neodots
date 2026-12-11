@@ -384,6 +384,7 @@
               ''
                 mkdir -p modules/desktop/river tests
                 cp ${./modules/desktop/river/session.sh} modules/desktop/river/session.sh
+                cp ${./modules/desktop/river/session-guard.py} modules/desktop/river/session-guard.py
                 cp ${./tests/river-session.py} tests/river-session.py
                 python3 tests/river-session.py
                 touch $out
