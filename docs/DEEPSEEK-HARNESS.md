@@ -34,11 +34,15 @@ To update the source and refresh the frozen dependency store hash:
 
 ```sh
 nix flake update deepseek-harness-src
-python3 packages/deepseek-harness/update-deps.py
+python3 packages/deepseek-harness/update-deps.py --refresh-security-lock
 nix build .#deepseek-harness .#checks.x86_64-linux.dsh-web-boot -L
 ```
 
-The daily updater proposes changes for review; it does not merge or deploy.
+The daily updater regenerates the security lock patch against each new pinned
+source revision, then refreshes the fixed-output store hash. It proposes the
+source pin, dependency pins and generated lock patch together only after the
+host audit, build, web boot and plugin installation pass. It does not merge or
+deploy. Review the dependency graph and upstream changes before merging.
 
 ### Temporary downstream security patch
 
@@ -50,9 +54,14 @@ for cross-spawn, MCP SDK/server, Vite, body-parser, happy-dom, ws and tar.
 both patches are applied to the fixed-output dependency fetch and offline build,
 and the host audit examines the same patched lock. No advisory is suppressed.
 The bootstrap CI generated the committed lock diff and verified the new
-store hash (run 48306252151). A daily
-update that cannot apply these patches fails closed; remove or refresh them
-when upstream incorporates the fixes. Major-version overrides (tar, happy-dom)
+store hash (run 48306252151). Lock regeneration applies the reviewed workspace
+overrides and resolves with lifecycle scripts disabled. The generated lock
+diff must apply without fuzz; an incompatible workspace override, failed
+resolution or audit still fails closed. If a generated patch exceeds the CI
+handoff limit (120,000 base64 characters), use a manual maintenance PR. Remove
+or refresh the overrides through review when upstream incorporates the fixes.
+The normal PR path verifies committed pins rather than silently refreshing them.
+Offline regression checks can be run with `python3 tests/check-dsh-update.py`. Major-version overrides (tar, happy-dom)
 need particular compatibility review. The patched host audit passed on 2026-12-09 with no critical or high
 advisories (18 moderate and 4 low remain); all six isolated plugin audits
 also passed. Issue #12 remains open pending the installed closure and runtime

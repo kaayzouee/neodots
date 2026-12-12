@@ -28,6 +28,7 @@ on:
       - 'flake.nix'
       - 'flake.lock'
       - 'packages/deepseek-harness/**'
+      - 'tests/check-dsh-update.py'
       - 'modules/programs/deepseek-harness.nix'
       - '.github/workflows/update-deepseek-harness.yml'
 
@@ -49,6 +50,7 @@ jobs:
       revision: ${{ steps.prepare.outputs.revision }}
       lock: ${{ steps.prepare.outputs.lock }}
       deps: ${{ steps.prepare.outputs.deps }}
+      security_lock: ${{ steps.prepare.outputs.security_lock }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,6 +58,8 @@ jobs:
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
         with:
           install_url: https://releases.nixos.org/nix/nix-2.34.7/install
+      - name: Test security lock regeneration
+        run: python3 tests/check-dsh-update.py
       - name: Resolve and verify source and dependency pins
         id: prepare
         env:
@@ -74,15 +78,14 @@ jobs:
           jq -c '.nodes | {"deepseek-harness-src": .["deepseek-harness-src"], "dsh-nixpkgs": .["dsh-nixpkgs"]}' flake.lock
           revision="$(jq -er '.nodes["deepseek-harness-src"].locked.rev' flake.lock)"
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$EVENT" != pull_request ]] || ! git diff --quiet -- flake.lock || grep -q 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' packages/deepseek-harness/deps.json; then
+          if [[ "$EVENT" != pull_request ]]; then
+            python3 packages/deepseek-harness/update-deps.py --refresh-security-lock
+          elif ! git diff --quiet -- flake.lock || grep -q 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' packages/deepseek-harness/deps.json; then
             python3 packages/deepseek-harness/update-deps.py
           fi
           git diff --exit-code -- . ':!flake.lock' ':!packages/deepseek-harness/deps.json' ':!packages/deepseek-harness/security-lock.patch'
           if [[ "$EVENT" == pull_request ]]; then
             git diff --exit-code -- flake.lock packages/deepseek-harness/deps.json packages/deepseek-harness/security-lock.patch
-          else
-            # A changed downstream lock patch requires a separate reviewed PR.
-            git diff --exit-code -- packages/deepseek-harness/security-lock.patch
           fi
           lock="$(base64 -w0 flake.lock)"
           deps="$(base64 -w0 packages/deepseek-harness/deps.json)"
@@ -92,6 +95,15 @@ jobs:
             printf 'lock=%s\n' "$lock"
             printf 'deps=%s\n' "$deps"
           } >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT" != pull_request ]]; then
+            security_lock="$(base64 -w0 packages/deepseek-harness/security-lock.patch)"
+            # Leave headroom below Linux's per-environment-string limit.
+            if (( ${#security_lock} > 120000 )); then
+              echo "::error::Security lock patch exceeds the safe job-output handoff size; refresh in a manual PR."
+              exit 1
+            fi
+            printf 'security_lock=%s\n' "$security_lock" >> "$GITHUB_OUTPUT"
+          fi
       - name: Audit frozen host dependency graph
         if: steps.prepare.outputs.changed == 'true'
         run: |
@@ -100,7 +112,7 @@ jobs:
           cp -r "$source" "$RUNNER_TEMP/dsh-host"
           chmod -R u+w "$RUNNER_TEMP/dsh-host"
           patch -d "$RUNNER_TEMP/dsh-host" -p1 < packages/deepseek-harness/security-overrides.patch
-          patch -d "$RUNNER_TEMP/dsh-host" -p1 < packages/deepseek-harness/security-lock.patch
+          patch --batch --forward --fuzz=0 -d "$RUNNER_TEMP/dsh-host" -p1 < packages/deepseek-harness/security-lock.patch
           nix shell .#deepseek-harness.nodeTool .#deepseek-harness.pnpmTool --no-update-lock-file -c pnpm --dir "$RUNNER_TEMP/dsh-host" audit --prod --audit-level high
       - name: Build package and boot-test the web profile
         if: steps.prepare.outputs.changed == 'true'
@@ -130,6 +142,7 @@ jobs:
           REVISION: ${{ needs.build.outputs.revision }}
           LOCK_BASE64: ${{ needs.build.outputs.lock }}
           DEPS_BASE64: ${{ needs.build.outputs.deps }}
+          SECURITY_LOCK_BASE64: ${{ needs.build.outputs.security_lock }}
         run: |
           set -euo pipefail
           [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
@@ -145,18 +158,27 @@ jobs:
           fi
           printf '%s' "$LOCK_BASE64" | base64 --decode > flake.lock
           printf '%s' "$DEPS_BASE64" | base64 --decode > packages/deepseek-harness/deps.json
+          security_patch=packages/deepseek-harness/security-lock.patch
+          printf '%s' "$SECURITY_LOCK_BASE64" | base64 --decode > "$security_patch"
+          # The write-capable job validates the payload but never applies it or runs upstream code.
+          [[ "$(head -n 2 "$security_patch")" == $'--- a/pnpm-lock.yaml\n+++ b/pnpm-lock.yaml' ]]
+          git apply --numstat < "$security_patch" | awk -F '\t' '
+            $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 == "pnpm-lock.yaml" && NF == 3 { valid++ }
+            END { exit !(NR == 1 && valid == 1) }'
           jq -e --arg rev "$REVISION" '.nodes["deepseek-harness-src"].locked | .rev == $rev and .owner == "deepseek-ai" and .repo == "deepseek-harness" and (.narHash | test("^sha256-[A-Za-z0-9+/]{43}=$"))' flake.lock >/dev/null
           git show HEAD:flake.lock > "$RUNNER_TEMP/original-flake.lock"
           diff -u <(jq -S 'del(.nodes["deepseek-harness-src"].locked)' "$RUNNER_TEMP/original-flake.lock") \
             <(jq -S 'del(.nodes["deepseek-harness-src"].locked)' flake.lock)
           jq -e 'keys == ["pnpmDepsHash", "pnpmIntegrity", "pnpmVersion"] and (.pnpmVersion | test("^11\\.\\d+\\.\\d+$")) and (.pnpmIntegrity | test("^sha512-[A-Za-z0-9+/]{86}==$")) and (.pnpmDepsHash | test("^sha256-[A-Za-z0-9+/]{43}=$")) and .pnpmDepsHash != "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="' packages/deepseek-harness/deps.json >/dev/null
-          git diff --check
+          git diff --check -- . ':!packages/deepseek-harness/security-lock.patch'
+          # Unified diff context lines legitimately contain a single leading space.
+          git -c core.whitespace=-blank-at-eol diff --check -- "$security_patch"
           git switch -c "$branch"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add flake.lock packages/deepseek-harness/deps.json
+          git add flake.lock packages/deepseek-harness/deps.json "$security_patch"
           git commit -m "chore(flake): update upstream DSH source"
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "chore(flake): update DSH to ${REVISION:0:12}" \
-            --body "Updates official DSH source and frozen pnpm store pins. Host advisory audit, build, isolated web boot and plugin installation passed. Review upstream changes before merging; additional PR CI may need manual triggering."
+            --body "Updates official DSH source, frozen pnpm store pins and the generated security lock patch. Host advisory audit, build, isolated web boot and plugin installation passed. Review the upstream changes and regenerated dependency graph before merging; additional PR CI may need manual triggering."

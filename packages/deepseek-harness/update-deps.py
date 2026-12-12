@@ -19,6 +19,7 @@
 
 """Refresh the locked pnpm tarball and fixed-output dependency store hash."""
 
+import argparse
 import json
 import shutil
 import tempfile
@@ -36,7 +37,47 @@ def run(*args, **kwargs):
     return subprocess.run(args, cwd=ROOT, text=True, **kwargs)
 
 
+def refresh_security_lock(source, patch):
+    """Resolve the security overrides against this exact upstream lockfile."""
+    with tempfile.TemporaryDirectory(prefix="dsh-security-") as tmp:
+        tree = Path(tmp) / "source"
+        shutil.copytree(source, tree, symlinks=True)
+        subprocess.run(["chmod", "-R", "u+w", str(tree)], check=True)
+        subprocess.run(
+            ["patch", "--batch", "--forward", "-p1", "-i",
+             str(patch.with_name("security-overrides.patch"))],
+            cwd=tree, check=True,
+        )
+        run(
+            "nix", "shell", ".#deepseek-harness.nodeTool", ".#deepseek-harness.pnpmTool",
+            "--no-update-lock-file", "-c", "pnpm", "--dir", str(tree), "install",
+            "--lockfile-only", "--ignore-scripts", "--no-frozen-lockfile",
+            check=True,
+        )
+        diff = subprocess.run(
+            ["diff", "-u", "--label", "a/pnpm-lock.yaml",
+             "--label", "b/pnpm-lock.yaml", str(source / "pnpm-lock.yaml"),
+             str(tree / "pnpm-lock.yaml")],
+            text=True, capture_output=True,
+        )
+        if diff.returncode != 1 or not diff.stdout.startswith("--- "):
+            raise SystemExit("Expected a generated security lock patch; review overrides")
+        # The new diff must apply exactly, without fuzz, to the pinned source.
+        subprocess.run(
+            ["patch", "--dry-run", "--batch", "--forward", "--fuzz=0", "-p1"],
+            input=diff.stdout, text=True, cwd=source, check=True,
+        )
+        patch.write_text(diff.stdout)
+        print("Refreshed DSH security lock patch; review the resulting diff", flush=True)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--refresh-security-lock", action="store_true",
+        help="regenerate the reviewed downstream lock diff for a new upstream revision",
+    )
+    args = parser.parse_args()
     source = Path(run(
         "nix", "eval", "--no-update-lock-file", "--raw",
         ".#deepseek-harness.src", check=True, capture_output=True,
@@ -61,34 +102,8 @@ def main():
     }
     DEPS.write_text(json.dumps(data, indent=2) + "\n")
     patch = DEPS.with_name("security-lock.patch")
-    if not patch.read_text().startswith("--- "):
-        # Bootstrap only: resolve the patched graph without executing scripts.
-        with tempfile.TemporaryDirectory(prefix="dsh-security-") as tmp:
-            tree = Path(tmp) / "source"
-            shutil.copytree(source, tree, symlinks=True)
-            subprocess.run(["chmod", "-R", "u+w", str(tree)], check=True)
-            subprocess.run(
-                ["patch", "-p1", "-i", str(DEPS.with_name("security-overrides.patch"))],
-                cwd=tree, check=True,
-            )
-            run(
-                "nix", "shell", ".#deepseek-harness.nodeTool", ".#deepseek-harness.pnpmTool",
-                "--no-update-lock-file", "-c", "pnpm", "--dir", str(tree), "install",
-                "--lockfile-only", "--ignore-scripts", "--no-frozen-lockfile",
-                check=True,
-            )
-            diff = subprocess.run(
-                ["diff", "-u", "--label", "a/pnpm-lock.yaml",
-                 "--label", "b/pnpm-lock.yaml", str(source / "pnpm-lock.yaml"),
-                 str(tree / "pnpm-lock.yaml")],
-                text=True, capture_output=True,
-            )
-            if diff.returncode != 1 or not diff.stdout.startswith("--- "):
-                raise SystemExit("Expected a generated security lock patch")
-            patch.write_text(diff.stdout)
-            print("BEGIN DSH SECURITY LOCK PATCH", flush=True)
-            print(diff.stdout, end="", flush=True)
-            print("END DSH SECURITY LOCK PATCH", flush=True)
+    if args.refresh_security_lock or not patch.read_text().startswith("--- "):
+        refresh_security_lock(source, patch)
     result = run(
         "nix", "build", ".#deepseek-harness.pnpmDeps",
         "--no-update-lock-file", "--no-link", "--print-build-logs",
