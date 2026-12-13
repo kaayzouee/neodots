@@ -132,11 +132,11 @@
     "qbittorrent-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796648597,
-        "narHash": "sha256-pFivrufmSt5bns/N3F0QXlAR/Yw4ttMaHvbupXHzOYQ=",
+        "lastModified": 1797071494,
+        "narHash": "sha256-APDi4h9775cRWnqtRdgMtCCcqsyrsoJjXU+egqi3KCM=",
         "owner": "qbittorrent",
         "repo": "qBittorrent",
-        "rev": "2a76ea88dae5d3a47ce62ce9ff9c554ae2c43ec4",
+        "rev": "8446f3fd499c3289fd20c7483577886d96890159",
         "type": "github"
       },
       "original": {
