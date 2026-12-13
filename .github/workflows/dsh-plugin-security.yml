@@ -52,7 +52,7 @@ jobs:
             source: dsh-plugin-chatgpt-siwc@0.9.7
           - name: ponytail
             kind: npm
-            source: "@wenaixi/dsh-ponytail@5.6.10"
+            source: "@wenaixi/dsh-ponytail@5.6.11"
           - name: ghidra
             kind: npm
             source: dsh-ghidra@0.11.4

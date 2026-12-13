@@ -67,7 +67,7 @@ let
         ' "$manifest" "$name" "$version"
       }
       install_plugin "dsh-plugin-chatgpt-siwc" "0.9.7" "dsh-plugin-chatgpt-siwc@0.9.7"
-      install_plugin "@wenaixi/dsh-ponytail" "5.6.10" "@wenaixi/dsh-ponytail@5.6.10"
+      install_plugin "@wenaixi/dsh-ponytail" "5.6.11" "@wenaixi/dsh-ponytail@5.6.11"
       install_plugin "dsh-ghidra" "0.11.4" "dsh-ghidra@0.11.4"
       # Git sources use full immutable commits, never moving branches.
       install_plugin "dsh-nix-dev-shell" "0.3.0" "github:running-grass/dsh-nix-dev-shell#90d39a724613d151838faac7972e3a06693df56a"
