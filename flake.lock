@@ -24,11 +24,11 @@
     "deepseek-harness-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796475296,
-        "narHash": "sha256-jg4NGpc3MJT919GAw75h5g9BPLPAgf2VxPPyLK330tg=",
+        "lastModified": 1797070680,
+        "narHash": "sha256-rnnupkXtDKgaWjxjSCIcZH3srQoZPDemGl275oM/Z3w=",
         "owner": "deepseek-ai",
         "repo": "deepseek-harness",
-        "rev": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+        "rev": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87",
         "type": "github"
       },
       "original": {
