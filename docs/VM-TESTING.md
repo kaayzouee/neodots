@@ -70,10 +70,25 @@ skips the ASUS-only kernel module.
 
 ## Checks that run without a VM
 
+Run repository-wide source checks in a clean checkout of the revision being
+reviewed, without staged or tracked machine-local artifacts:
+
 ```sh
-nix flake check --all-systems --no-build --no-write-lock-file
 python3 tests/license-headers.py
 python3 tests/repository-policy.py
+```
+
+The license checker enumerates files with `git ls-files` and exempts generated
+hardware scans named `hardware-configuration.nix`, not `hardware-local.nix`.
+A staged local scan without a repository license header can therefore fail
+that check. Use a separate clean checkout for these repository checks; keep
+the local scan staged in the VM checkout for Git-backed flake evaluation.
+Do not commit or publish the local scan merely to satisfy validation.
+
+Evaluate and build the configuration in the appropriate checkout:
+
+```sh
+nix flake check --all-systems --no-build --no-write-lock-file
 nix build .#checks.x86_64-linux.config-invariants --no-link
 ```
 

@@ -184,6 +184,13 @@ Riverctl/XFCE actions remain unresolved and are not evidence of working controls
 
 ## Development and testing
 
+Run repository-wide source checks in a clean checkout without staged or
+tracked machine-local artifacts. In particular, `tests/license-headers.py`
+uses `git ls-files` and does not exempt the generated `hardware-local.nix`
+filename. Keep the local scan staged in the machine checkout for flake
+builds, and use a separate clean checkout for repository-wide checks; see
+[VM testing](docs/VM-TESTING.md#checks-that-run-without-a-vm).
+
 ```sh
 nix develop .#cpp             # Also qt, asm, rust, python.
 nix flake init -t .#cpp       # Run in a project with an appropriate flake reference.
