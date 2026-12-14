@@ -21,40 +21,68 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # Neodots Quickshell Bars
 
-## Status
+## Current implementation and operational notes
 
-This document is the persistent design memory and implementation roadmap for the Quickshell top and bottom bars on the `feat/river-wayland` branch.
+Quickshell supplies the River top bar and Dock; KWM owns window management and
+its built-in bar is disabled. The original design and implementation record
+below is retained as history from the River/Wayland feature branch. It is not
+a live status checklist or deployment guide.
 
-Current state: Phase 3 shell content and interaction foundation implemented. The current branch also contains the visual geometry contract, curated icon assets, menu/control-center interactions, battery/network/audio state handling, runtime crash hardening, and the first round of live-session fixes. Backdrop capture, true Liquid Glass rendering, notifications/media controls, and screenshot regression tests remain deferred.
+- [River system module](../modules/desktop/river/default.nix) owns the optional
+  session, River/KWM packages and configurable account capabilities.
+- [River Home Manager module](../modules/desktop/river/home.nix) installs KWM
+  config and generates the River init wrapper around
+  [session.sh](../modules/desktop/river/session.sh). The script preserves 150%
+  output scaling, imports the Wayland session environment, starts the
+  session target, launches KWM and waits for it. Cleanup stops the target.
+- [Quickshell module](../modules/desktop/river/quickshell.nix) owns immutable
+  production deployment via `xdg.configFile."quickshell/neodots"` and launches
+  `qs -p <source-directory>` as `neodots-quickshell.service`.
+- [Session guard](../modules/desktop/river/session-guard.py) observes the
+  compositor connection in a separate systemd cgroup. Quickshell is bound to
+  the guard and part of `neodots-river-session.target`. Quickshell failure
+  does not own KWM's lifetime.
 
-## Repository review
+The source tree is [config/quickshell/neodots](../config/quickshell/neodots):
+`shell.qml`, `BarConfig.qml`, `TopBar.qml`, `Dock.qml`, and the components,
+services and assets directories. There is no deployed shader pipeline.
+Production uses the immutable Home Manager tree; there is no checkout watcher.
+For explicit live development set the River user's Home Manager option
+`neodots.quickshell.developmentSource` to an absolute directory containing
+`shell.qml`. Quickshell watches that actual source natively.
 
-The `feat/river-wayland` branch already has the right ownership boundaries for a Quickshell shell:
+The service restarts on failure, with a one-second delay and five starts per
+30 seconds. After correcting a failing live source, run these commands from
+the configured River user's session:
 
-- `hosts/nixos/river-home.nix` is the Home Manager configuration for the dedicated `river` user.
-- `quickshell` is already in that user's `home.packages`.
-- `.config/river/init` currently launches `kwm`, so the shell should be started alongside KWM rather than replacing the existing River startup model.
-- `config/kwm/config.zon` has KWM's built-in bar disabled with `.bar.show_default = false`. This is the correct starting point: KWM remains the window-management layer and Quickshell owns the visual shell.
-- `modules/system/packages.nix` owns system package selection and already includes the custom River/KWM derivations.
-- `packages/river/` and `packages/kwm/` own custom derivations. The Quickshell UI should not become a custom package unless we later need a pinned or patched Quickshell build.
-- `docs/` already contains roadmap-oriented documents, so this project keeps its design memory in `docs/` instead of creating another configuration framework.
-
-### Initial configuration ownership
-
-Use this boundary:
-
+```sh
+systemctl --user reset-failed neodots-quickshell.service
+systemctl --user restart neodots-quickshell.service
+systemctl --user status neodots-quickshell.service
+journalctl --user -u neodots-quickshell.service -n 200 --no-pager
 ```
-hosts/nixos/river-home.nix
-  └── installs / enables Quickshell
-       └── .config/quickshell/neodots/
-            ├── shell.qml
-            ├── BarConfig.qml
-            ├── components/
-            ├── services/
-            └── shaders/
+
+For non-activating validation, run the River session and Quickshell checks
+from the checkout; the River VM test additionally requires accessible KVM:
+
+```sh
+nix build --no-link .#checks.x86_64-linux.river-session \
+  .#checks.x86_64-linux.river-quickshell
+nix build --no-link .#checks.x86_64-linux.river-vm
 ```
 
-KWM remains responsible for window management and its own IPC/configuration. Quickshell is responsible for the user-facing top and bottom shell.
+Follow the [README](../README.md#safe-manual-setup) for host builds and owner-led
+activation. The [audit report](audits/FINAL-REPORT.md) records earlier VM
+verification; it does not establish every physical-GPU/GDM behavior. Legacy
+Riverctl workspace/activation/logout and XFCE menu commands remain unresolved
+compatibility items, not verified working controls.
+
+## Historical design and implementation record
+
+The sections below preserve the visual design contract, phase plans and
+implementation notes. Checked boxes and historical paths/commands describe
+the feature branch at the time; the operational notes above take precedence
+for current ownership, session lifecycle, deployment and validation.
 
 ## Target
 
@@ -233,28 +261,11 @@ KWM currently hides its own bar, so there should be no competing bar reservation
 
 ## Startup strategy
 
-The Quickshell source tree is recursively linked by Home Manager into
-`~/.config/quickshell/neodots/`, so the config is present on the actual user's
-home directory rather than only existing in the repository.
-
-The shell itself is owned by the user-level `neodots-quickshell.service`.
-The service runs `qs -c neodots` and restarts it if the process exits.
-
-River remains responsible for session startup and KWM remains the window manager.
-The generated `.config/river/init` imports the live Wayland/session variables into
-the user systemd manager, starts `neodots-quickshell.service`, and then `exec`s KWM.
-
-This keeps the two processes isolated:
-
-```
-River session
-  ├── user-systemd managed Quickshell
-  │    └── qs -c neodots
-  └── exec kwm
-       └── window management
-```
-
-Restarting or crashing Quickshell therefore cannot terminate KWM or the River session.
+The original implementation directly supervised Quickshell from the River
+init. That lifecycle has been superseded by the session target, guard and
+source selection described in the current operational notes above. Restarting
+Quickshell is intentionally independent of KWM; do not restore the old direct
+startup or checkout watcher.
 
 ## Reference split: shell structure vs. glass material
 
@@ -461,24 +472,11 @@ Acceptance:
 
 ## Nix integration roadmap
 
-The first implementation should not create a new Nix package.
-
-Preferred ownership:
-
-```
-hosts/nixos/river-home.nix
-  ├── home.packages = [ quickshell ... ]
-  └── home.file.".config/quickshell/neodots/..."
-```
-
-Only introduce a custom package if one of these becomes necessary:
-
-- pinned Quickshell version independent of nixpkgs;
-- custom Quickshell patch;
-- custom shader/build artifact pipeline;
-- a reusable package consumed outside this host.
-
-The existing `packages/` layout is intended for derivations, while Home Manager configuration remains with the Home Manager owner.
+The original policy of keeping Quickshell as a Home Manager-owned configuration
+rather than a custom package remains. Current ownership is
+`modules/desktop/river/quickshell.nix`, imported by the River Home Manager
+feature module. A custom package is justified only by a concrete need such as
+a pinned version, patch or shader build pipeline.
 
 ## Configuration strategy
 
@@ -756,13 +754,13 @@ services/
 Important ownership rules:
 
 - River owns the Wayland session.
-- River's generated init applies a 175% output scale to every connected output with `wlr-randr` before launching KWM and Quickshell. The scale is configured at the compositor output layer rather than by changing KWM's master/stack layout ratio.
+- The original implementation record used 175% output scaling. Current `session.sh` applies 150% via `wlr-randr` at the compositor output layer.
 - KWM owns window management.
 - KWM's built-in bar stays disabled.
 - Quickshell owns the user-facing top bar and Dock.
 - Home Manager installs the Quickshell tree into `~/.config/quickshell/neodots/`.
-- A user systemd service supervises `qs -c neodots`.
-- The generated River init imports Wayland/session variables, restarts the Quickshell service, then `exec`s KWM.
+- A user systemd service supervises `qs -p <source-directory>`.
+- The generated River init delegates to `session.sh`, which imports Wayland/session variables, starts the session target, launches KWM and waits for it.
 - Quickshell failures therefore do not become the window manager's process lifetime.
 
 The actual UI files live at the root of the shell tree. The documentation's original `bars/` example was a planning sketch and should not be used as the current source of truth.
@@ -1071,7 +1069,7 @@ Lock Screen
 Log out <current user>...
 ```
 
-Actions are mapped to local equivalents for this NixOS setup: Fastfetch for system information, XFCE Settings, Thunar for the home location and recent items, the NixOS package search for the app-store role, XFCE Task Manager for force-quit, systemd power actions, Swaylock, and `riverctl exit` for logout. The logout label reads the current user's environment name.
+The original action mappings (including legacy XFCE and Riverctl commands that remain unresolved) were: Fastfetch for system information, XFCE Settings, Thunar for the home location and recent items, the NixOS package search for the app-store role, XFCE Task Manager for force-quit, systemd power actions, Swaylock, and `riverctl exit` for logout. The logout label reads the current user's environment name.
 
 Menu width and height follow the rendered labels and row content. Font size is the single typography base; row line-height is 115% of that size, while horizontal/vertical surface padding, item padding, separator blocks, corner radius, and the gap below the logo are all derived from font-size ratios. Avoid adding unrelated fixed-pixel gaps: tune the ratios instead.
 
@@ -1100,49 +1098,16 @@ The service layer intentionally contains polling and state access so visual comp
 
 ## 13. Validation and repository discipline
 
-The implementation was initially developed as one feature commit above the
-established base. Subsequent visual/runtime refinements are now kept as linear
-commits on `feat/river-wayland`; do not rewrite branch history just to squash
-follow-up work unless explicitly requested.
+Historical implementation work used linear feature-branch commits. Current
+validation, deployment and live-source recovery commands are in the
+operational notes above. The old inotify checkout watcher and unrestricted
+restart policy have been removed. Do not hard-reset a working checkout or
+copy it over /etc/nixos as a deployment procedure.
 
-For live QML development, the user systemd layer also includes
-`neodots-quickshell-watch.service`. It watches the live repository source tree
-under `~/neodots/config/quickshell/neodots` with `inotifywait`, debounces editor
-save bursts briefly, resets the Quickshell unit's failed state, and restarts the
-shell. The Quickshell service itself has `StartLimitIntervalSec = 0`, so a bad
-QML edit cannot permanently hit systemd's restart-rate ceiling; once the file is
-fixed and saved, the watcher can restart the shell again immediately.
-
-The project CI includes:
-
-- Quickshell QML validation with `qmllint`;
-- Format checks;
-- NixOS evaluation/build checks.
-
-The preferred local validation flow after pulling the branch is:
-
-```bash
-git fetch origin feat/river-wayland
-git reset --hard origin/feat/river-wayland
-
-sudo rsync -a \
-  --exclude='.git/' \
-  --exclude='.git*' \
-  --exclude='hardware-configuration.nix' \
-  ./ /etc/nixos/
-
-sudo nixos-rebuild test --flake /etc/nixos#nixos
-systemctl --user restart neodots-quickshell.service
-```
-
-For a focused live-session smoke test:
-
-```bash
-systemctl --user status neodots-quickshell.service
-journalctl --user -u neodots-quickshell.service -n 200 --no-pager
-```
-
-A Quickshell crash report should be inspected under the user's Quickshell crash directory when a popup or QML binding regression is suspected.
+The project CI includes QML lint, formatting, Nix evaluation/build checks and
+focused River lifecycle/QML regressions, plus conditional disposable VM tests.
+A Quickshell crash report and user-service logs are useful when a popup or
+QML binding regression is suspected.
 
 ## 14. Known limitations that are intentional
 

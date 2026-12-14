@@ -244,7 +244,10 @@ Evidence: [DSH installer](../../modules/programs/deepseek-harness.nix#L20-L70),
 
 ### SEC-08 — Expanded SIWC peer audit reveals a real advisory, not a live-host verdict
 
-**High advisory severity; affected deployed closure unverified; unresolved.**
+**Historical high advisory severity; affected deployed closure unverified.**
+The finding below describes the earlier expanded SIWC peer audit. The December
+9 official DSH source-lock update and patched host audit are recorded in SEC-07;
+they do not establish the security of the installed mutable profile.
 Keeping optional/peer declarations and removing `--legacy-peer-deps` exposed
 [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): Zod can
 exhaust memory validating oversized collections; affected versions are below
@@ -255,8 +258,8 @@ exhaust memory validating oversized collections; affected versions are below
   (one advisory plus propagated dependents). The other five audited sources had
   zero advisories. The same SIWC source with the old peer-omission flag reported
   zero—omission hides the finding, not fixes it.
-- Critical scope distinction: the Nix-pinned DSH host is documented as
-  `0.2.1-rc.3`. Fresh npm peers are **not the installed runtime closure**.
+- Critical scope distinction: the Nix-pinned DSH host at the time of that audit
+  was documented as `0.2.1-rc.3`. Fresh npm peers are **not the installed runtime closure**.
   No personal lockfile or runtime credential/profile was read. Presence of a
   vulnerable package also does not prove attacker-controlled oversized input
   reaches that parsing path in a deployed configuration.
@@ -264,9 +267,10 @@ exhaust memory validating oversized collections; affected versions are below
   dependency closure and upstream constraints, then review a compatible fixed
   dependency update. Do not blindly override Zod, upgrade plugins or bypass
   compatibility gates; npm reported no automatic fix for the tested graph.
-- Status/residual: truthful CI failure retained and documented, not waived with
-  `continue-on-error` or restored peer omission. Runtime exploitability remains
-  unverified; advisory results can change as mutable resolutions/database change.
+- Status/residual: the historical CI failure is retained as evidence. The later
+  isolated plugin audits and patched host audit are separately described in
+  SEC-07. Neither verifies the installed peer closure or runtime exploitability;
+  advisory results can change as mutable resolutions and databases change.
 
 ### SEC-09 — Authorized plugins/projects can reach user data and external services
 

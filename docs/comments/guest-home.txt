@@ -24,10 +24,10 @@ Neodots - comments moved out of source files: guest-home
 These notes were long enough to bury the code they describe, so they live
 here. Each section is referenced from the source file by number.
 
-[1] Do NOT import your personal modules/programs/git.nix here because that
+[1] Do NOT import your personal modules/personal/git.nix here because that
     from hosts/nixos/guest-home.nix (lines at time of move: 59-64)
 ----------------------------------------------------------------------
-Do NOT import your personal modules/programs/git.nix here because that
+Do NOT import your personal modules/personal/git.nix here because that
 module pulls credentials from SOPS.
 
 The guest gets a completely independent identity.

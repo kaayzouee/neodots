@@ -62,7 +62,7 @@ Use a short, descriptive branch name. Recommended prefixes are:
 
 Example:
 
-`feat/machine-aware-installer`
+`feat/river-session-controls`
 
 Do not work directly on `main` for normal contribution work.
 
@@ -74,7 +74,7 @@ Use the Conventional Commits style:
 
 Examples:
 
-- `feat(installer): add machine-aware configuration generation`
+- `feat(river): add session controls`
 - `fix(modules): correct wallpaper persistence path`
 - `docs(readme): update installation instructions`
 - `ci(actions): add flake validation`
@@ -86,7 +86,7 @@ Examples:
 
 - Use an imperative description: `add`, `fix`, `update`, `remove`, not `added` or `adding`.
 - Keep the subject concise and specific; avoid ending it with a period.
-- Use a scope when it improves clarity. Prefer repository areas such as `flake`, `hosts`, `modules`, `packages`, `installer`, `docs`, `ci`, or `security`.
+- Use a scope when it improves clarity. Prefer repository areas such as `flake`, `hosts`, `modules`, `packages`, `desktop`, `docs`, `ci`, or `security`.
 - Keep each commit atomic: one logical change per commit.
 - Avoid mixing unrelated formatting changes, dependency updates, and feature work.
 - Write the body when the change needs context, design rationale, migration notes, or a non-obvious trade-off.
@@ -158,7 +158,12 @@ Never commit proof-of-concept secrets, real credentials, decrypted SOPS files, o
 ## Generated and machine-specific files
 
 Do not commit local machine artifacts unless they are intentionally part of the repository. Pay particular attention to hardware configuration, decrypted secret files, temporary outputs, and generated build results.
-Only the author is allowed to put hardware-config file because gh action needs it (see #c9816f2fd64cbeefa8f95331a458eb55f25802f3).
+The tracked root `hardware-configuration.nix` is the owner's production scan,
+not a portable default or a CI dependency. CI uses
+[`tests/fixtures/hardware-configuration.nix`](tests/fixtures/hardware-configuration.nix)
+through `nixosConfigurations.ci`. Do not overwrite either file with a contributor's
+hardware scan; select a checkout-local scan through `hosts/nixos/machine.nix`
+for local testing, as described in the [README](README.md#safe-manual-setup).
 Check the repository's `.gitignore` before adding a new generated or machine-specific file.
 
 ## Review and merge

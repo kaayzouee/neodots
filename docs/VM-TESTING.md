@@ -34,7 +34,8 @@ nixos-rebuild build-vm --flake .#<hostname>
 to the generated VM:
 
 - SOPS/personal config, `/persist` and Btrfs requirements are switched off.
-- The primary user and `river` get the initial password `neodots`.
+- The primary user and the configured River user (if enabled) get the initial
+  password `neodots`. These passwords are for disposable VMs only.
 - 4 GiB RAM, 4 cores, 20 GiB disk.
 
 KVM acceleration is used automatically when `/dev/kvm` exists. Inside VMware
@@ -45,16 +46,22 @@ for nested KVM; without it QEMU falls back to slow emulation.
 
 1. Create the VM with **UEFI** firmware, at least 4 GiB RAM, 2+ cores, and
    *Accelerate 3D graphics* enabled.
-2. Install NixOS, then run `nixos-generate-config` inside the VM and use that
-   `hardware-configuration.nix` (never copy the laptop's).
-3. In `hosts/nixos/machine.nix` set:
+2. Install NixOS, then generate the hardware scan inside the VM. Copy it to a
+   new checkout-local `hosts/nixos/hardware-local.nix` and set
+   `hardwareModule = ./hardware-local.nix;` in `hosts/nixos/machine.nix`.
+   Stage the scan locally for the Git-backed flake. Never copy the laptop's scan
+   or use the synthetic CI fixture for an installed VM.
+3. In `hosts/nixos/machine.nix`, update these values within the existing
+   `neodots = { ... };` attribute set; preserve the other machine settings:
 
 ```nix
-neodots.vm = {
+vm = {
   enable = true;
   platform = "vmware";   # or "qemu" for virt-manager
 };
-neodots.personal.enable = false;   # no SOPS age key in the VM
+personal.enable = false;   # no SOPS age key in the VM
+persistence.enable = false;
+btrfs.enable = false;      # unless the VM has a declared Btrfs root
 ```
 
 This installs open-vm-tools (or the QEMU guest agent and SPICE agent), sets
@@ -63,10 +70,34 @@ skips the ASUS-only kernel module.
 
 ## Checks that run without a VM
 
-`nix flake check --no-build` runs `tests/default.nix`, which includes the VM
-options above. `python3 tests/check-license-headers.py` checks license headers.
+```sh
+nix flake check --all-systems --no-build --no-write-lock-file
+python3 tests/license-headers.py
+python3 tests/repository-policy.py
+nix build .#checks.x86_64-linux.config-invariants --no-link
+```
 
-## Not verified
+## Automated runtime coverage
 
-The VM profile was written without access to Nix. If River shows a black screen
-under VMware, check that 3D acceleration is on and try `WLR_RENDERER=pixman`.
+With readable and writable /dev/kvm, run the disposable integration tests:
+
+```sh
+nix build --no-link \
+  .#checks.x86_64-linux.gnome-wayland-vm \
+  .#checks.x86_64-linux.river-vm \
+  .#checks.x86_64-linux.security-persistence-vm
+```
+
+The [Evaluate workflow](../.github/workflows/evaluate.yml) runs these
+conditionally; a KVM skip is not a pass. The
+[implementation report](audits/FINAL-REPORT.md) records earlier VM results
+and cached versus fresh execution. These tests are separate from
+`nixos-rebuild build-vm` and do not establish VMware graphics, physical GPU,
+or production recovery behavior.
+
+## Remaining manual verification
+
+VMware graphics and the installed-guest experience still need validation on
+the target hypervisor. If River shows a black screen, review logs, verify 3D
+acceleration and test software-rendering settings in a disposable VM. Do not
+treat a graphics workaround as verified merely because the flake evaluates.
