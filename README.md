@@ -52,8 +52,10 @@ working desktop or a secure machine. See the
   River account. XWayland is deliberately disabled, including in Mutter. X11-only
   applications will not work. Custom [River feature modules](modules/desktop/river)
   own account capabilities, session registration, KWM and Quickshell lifecycle.
-- [packages](packages) contains pinned River 0.4, KWM, fcitx5-lotus and shg recipes
-  with dependency hashes and a local KWM patch. These are not installed by an installer.
+- [packages](packages) contains pinned River 0.4, KWM, fcitx5-lotus, shg,
+  qBittorrent and DeepSeek Harness recipes. Source and dependency pins live in
+  the flake lock and package-local files; KWM and DSH also carry local patches.
+  These are not installed by an installer.
 - Five development shells/templates: `cpp`, `qt`, `asm`, `rust`, `python`.
   direnv/nix-direnv and VS Code extensions are configured. See
   [toolchain notes](docs/REPRODUCIBLE-TOOLCHAINS.md).
@@ -182,6 +184,13 @@ Riverctl/XFCE actions remain unresolved and are not evidence of working controls
 
 ## Development and testing
 
+Run repository-wide source checks in a clean checkout without staged or
+tracked machine-local artifacts. In particular, `tests/license-headers.py`
+uses `git ls-files` and does not exempt the generated `hardware-local.nix`
+filename. Keep the local scan staged in the machine checkout for flake
+builds, and use a separate clean checkout for repository-wide checks; see
+[VM testing](docs/VM-TESTING.md#checks-that-run-without-a-vm).
+
 ```sh
 nix develop .#cpp             # Also qt, asm, rust, python.
 nix flake init -t .#cpp       # Run in a project with an appropriate flake reference.
@@ -192,6 +201,7 @@ bash tests/check-wayland-migration.sh
 nix build .#checks.x86_64-linux.config-invariants \
   .#checks.x86_64-linux.sops-recovery \
   .#checks.x86_64-linux.dsh-installer \
+  .#checks.x86_64-linux.dsh-web-boot \
   .#checks.x86_64-linux.river-session \
   .#checks.x86_64-linux.river-quickshell \
   .#checks.x86_64-linux.cpp-toolchain --no-link

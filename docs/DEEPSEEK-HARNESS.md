@@ -26,9 +26,10 @@ in `flake.lock`. The separately locked `dsh-nixpkgs` toolchain provides a newer
 Node 24 without changing the system Nixpkgs pin. Neither `river` nor
 `guest` receives the package or the SIWC plugin.
 
-The initial upstream candidate is 0.2.3-alpha.4 at
+The currently pinned upstream snapshot is 0.2.3-alpha.4 at
 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`. The source, toolchain, patched pnpm store hash and generated security lock
-patch are pinned. Build and audit verification remain required before merging. The old fork is no longer a source input.
+patch are pinned. Subsequent updates require build and audit verification before
+merging. The old fork is no longer a source input.
 
 To update the source and refresh the frozen dependency store hash:
 
@@ -112,17 +113,20 @@ profile containing personal ChatGPT credentials with other users.
 | Name | Pin |
 | --- | --- |
 | dsh-plugin-chatgpt-siwc | npm 0.9.7 |
-| @wenaixi/dsh-ponytail | npm 5.6.10 |
+| @wenaixi/dsh-ponytail | npm 5.6.11 |
 | dsh-ghidra | npm 0.11.4 |
 | dsh-nix-dev-shell | running-grass/dsh-nix-dev-shell at `90d39a724613d151838faac7972e3a06693df56a` |
 | @dsh-lsp-packs/dsh-lsp-java | **Quarantined: not provisioned.** CI still monitors commit `258bb6409c504fa1eed20b6f70d13009522ca0ce`. |
 | dsh-github-ci | npm 1.0.0 |
 
-Ponytail 5.6.2 was rejected by DSH 0.2.3-alpha.4. The newer upstream release
-[v5.6.10](https://github.com/Wenaixi/dsh-ponytail/tree/v5.6.10) declares
-`engines.dsh: >=0.2.2-rc.1 <=0.2.3-alpha.4`. Its exact npm pin and audit
-matrix have been updated together; installation and runtime verification
-remain required. No compatibility exemption is granted.
+Ponytail 5.6.2 was rejected by DSH 0.2.3-alpha.4. The subsequent
+5.6.10 release declared `engines.dsh: >=0.2.2-rc.1 <=0.2.3-alpha.4`.
+The current 5.6.11 pin matches both the
+[installer](../modules/programs/deepseek-harness.nix) and
+[security workflow](../.github/workflows/dsh-plugin-security.yml).
+Verify the current release's manifest, installation and runtime compatibility
+before accepting a new pin; the earlier engine range is not evidence for
+5.6.11. No compatibility exemption is granted.
 
 The Java LSP package declares an upstream DSH compatibility range below
 `0.2.0`. It **has not been validated** with the upstream DSH snapshot. Its build may require an allowed Git dependency

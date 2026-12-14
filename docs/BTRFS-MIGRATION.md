@@ -21,56 +21,84 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # Migrating the NixOS root from ext4 to Btrfs
 
-Scope: only the NixOS root partition (`nvme0n1p8` today). The shared ESP
-(`nvme0n1p1`) stays FAT32 and Windows (`nvme0n1p3`) is untouched. Partition
-numbers change when partitions are added, so always refer to filesystems by
-UUID or label, never by `/dev/nvme0n1pN`. `tests/default.nix` enforces this.
+## Scope and current status
 
-## Status
+The owner's machine already uses Btrfs and enables it in
+[hosts/nixos/machine.nix](../hosts/nixos/machine.nix). No migration is required
+for that machine merely to adopt this repository.
 
-The author's machine already runs Btrfs, and `hosts/nixos/machine.nix` now
-sets `neodots.btrfs.enable = true`. The steps below remain for new installs.
-Copy the `hardware-configuration.nix` generated on the Btrfs machine into the
-checkout: a stale ext4 one makes evaluation fail on purpose.
+This is planning guidance for an owner-approved root-filesystem migration, not
+a disk-layout recipe or installer. Identify the actual root, ESP, other operating
+systems, encryption layers, and backup devices on the target machine. Partition
+numbers and old filesystem UUIDs are not portable; never reuse the owner's
+hardware scan or the synthetic CI fixture. Keep the ESP and other operating
+systems untouched unless a separate, reviewed storage plan requires changes.
 
-Subvolume mounts such as `/home` or `/nix` get the compression options only if
-they are listed in `neodots.btrfs.mountPoints` and declared in
-`hardware-configuration.nix` with `fsType = "btrfs"`.
+## What Btrfs does and does not provide
 
-## What Btrfs does and does not give you
+Btrfs supports checksums, transparent compression, scrub and snapshots. The
+[system module](../modules/system/btrfs.nix) tunes declared Btrfs mount points
+and enables scrub; it does not create a snapshot schedule, automatic rollback,
+root reset or external backup. It cannot establish the cause of the historical
+"Find NixOS closure" boot failure.
 
-Gives: snapshots and rollback, transparent zstd compression, checksums,
-scrub. Does not give: reproducibility (Nix already provides it) or a fix for
-the "Find NixOS closure" boot failure.
+## Before any migration
 
-## Option A: fresh format (recommended)
+- Make and verify an independent backup of personal files, application state,
+  configuration, and any necessary boot/recovery data. Follow
+  [SOPS recovery](security/SOPS-RECOVERY.md) for the authorized age identity;
+  other private keys and credentials also need their own backups.
+- Verify the physical device, mount topology and encryption before any disk
+  operation. Have trusted recovery media and a tested restore procedure.
+- Test the intended layout on a disposable VM. Do not enable persistence or
+  change the ESP merely to make evaluation pass.
 
-1. Back up `/home`, `/etc/nixos` and anything under `/var/lib` you care about.
-2. From a live USB:
+## Migration options (owner decision)
+
+A fresh Btrfs filesystem and restore is destructive to the selected filesystem.
+An offline ext4-to-Btrfs conversion using btrfs-convert is also a storage
+operation that needs a full verified backup, an unmounted supported source
+filesystem, and recovery planning. Neither is performed by Neodots. Consult the
+[Btrfs documentation](https://btrfs.readthedocs.io/) and the
+[NixOS manual](https://nixos.org/manual/nixos/stable/) for the actual target
+layout and procedure. Do not run old formatting commands based on historical
+partition identifiers.
+
+## Select and validate the new hardware configuration
+
+After the intended Btrfs filesystems are mounted on the target, generate a new
+hardware scan (use the appropriate target root when in recovery media).
+Keep the original scan backed up and copy the new one into a new
+`hosts/nixos/hardware-local.nix` in the checkout. Do not overwrite the
+repository's tracked owner scan or the test fixture.
+
+In the existing attribute set in `hosts/nixos/machine.nix`, select the new
+scan and enable Btrfs **before** building or installing the new generation:
+
+Set the top-level hardware selection:
+
+```nix
+hardwareModule = ./hardware-local.nix;
 ```
-mkfs.btrfs -L nixos /dev/disk/by-uuid/<root-uuid>
-mount /dev/disk/by-label/nixos /mnt
-btrfs subvolume create /mnt/@
-btrfs subvolume create /mnt/@home
-btrfs subvolume create /mnt/@nix
-btrfs subvolume create /mnt/@log
-umount /mnt
+
+Inside the existing `neodots = { ... };` block, update its `btrfs` attribute
+(rather than adding a second `neodots` definition):
+
+```nix
+btrfs = {
+  enable = true;
+  mountPoints = [ "/" ];
+};
 ```
-3. Mount with `-o subvol=@,compress=zstd:3,noatime` (and the other subvolumes
-   under `/mnt/home`, `/mnt/nix`, `/mnt/var/log`), mount the ESP at `/mnt/boot`.
-4. `nixos-generate-config --root /mnt`, copy the new
-   `hardware-configuration.nix` into the repository checkout, restore `/home`,
-   then `nixos-install --flake .#<hostname>`.
-5. Set `neodots.btrfs.enable = true;` in `hosts/nixos/machine.nix`.
 
-## Option B: in-place conversion
+Add other mount points only if they are actually declared as Btrfs in the
+selected hardware module. Preserve the rest of the machine settings, review
+stateVersion and account recovery, and leave personal configuration/persistence
+disabled unless their independent requirements are satisfied.
 
-`btrfs-convert` converts an unmounted ext4 filesystem and keeps the data, but
-it needs a full backup first and leaves a flat layout (no subvolumes). Run it
-from a live USB on the unmounted root, then `nixos-generate-config`, update
-`hardware-configuration.nix`, and rebuild.
-
-## Safety net
-
-`neodots.btrfs.enable` fails evaluation unless `fileSystems."/".fsType` is
-`btrfs`, so enabling it too early cannot produce an emergency-mode boot.
+Stage the new hardware file locally for the Git-backed flake, then follow
+the [README manual setup](../README.md#safe-manual-setup) to evaluate and build
+without activation. Review the generated filesystem and boot configuration
+before deliberately installing or activating it. Evaluation rejects non-Btrfs
+mounts selected for tuning but cannot verify physical storage or guarantee a
+successful boot. Verify mounts, compression, boot and recovery after activation.

@@ -29,10 +29,11 @@ here. Each section is referenced from the source file by number.
 ----------------------------------------------------------------------
 The ESP (nvme0n1p1) is shared between Windows and NixOS and is usually small.
 Every kept generation stores a kernel and an initrd on it (linuxPackages_latest
-makes them large). Without a limit the ESP eventually fills, the bootloader
-install fails halfway, and the default boot entry keeps pointing at an older
-generation whose closure nix.gc has already deleted. That is exactly what
-"Failed to start Find NixOS closure" means. Tune the limit with
+makes them large). Without a limit the ESP can fill and a bootloader update can fail, leaving a
+boot entry pointing at an older generation whose closure may have been garbage
+collected. This is an unconfirmed hypothesis for the historical
+"Failed to start Find NixOS closure" failure, not a proven root cause; see
+docs/UNRESOLVED-ISSUES.txt (A1). Tune the limit with
 neodots.boot.configurationLimit in hosts/nixos/machine.nix.
 
 

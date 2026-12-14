@@ -28,9 +28,10 @@ The [pre-change inventory](ARCHITECTURE.md) documents the clean baseline;
 [reproducibility boundaries](../REPRODUCIBILITY.md) provide detailed evidence.
 **Source changes are not a deployment**: no `nixos-rebuild`, host reboot,
 disk operation, real credential access/rotation or production secret decryption
-was performed. Changes remain staged: a focused commit attempt failed because
-configured GPG pinentry timed out. No unsigned commit was forced. The owner must
-unlock their signer in an interactive session before committing.
+was performed. At the time of the audit, changes remained staged after a
+GPG pinentry timeout; no unsigned commit was forced by that audit. This report
+is now tracked on main, so the recorded staging/signing status and test ledger
+are historical evidence, not claims about the current branch or CI results.
 
 ## 1. Baseline and confirmed problems
 
@@ -158,8 +159,10 @@ to a permanently lost key.
 2. **High impact if stolen/untrusted boot:** determine actual disk encryption,
    Secure Boot, ESP/recovery-media and firmware policies before any storage or
    bootloader changes; test on a disposable target first.
-3. **High advisory, runtime impact unknown:** review the SIWC peer dependency
-   graph and reported Zod advisory against the *actual* installed DSH version;
+3. **High advisory, runtime impact unknown (historical finding):** the December 9
+   update in the [security audit](../security/SECURITY-AUDIT.md#sec-07--reproducibility-stops-before-mutable-dsh-profile-dependencies)
+   records the fixed source-lock Zod version and patched host audit. The actual
+   installed SIWC/DSH closure and runtime compatibility still require verification;
    do not hide audit failures or override incompatible packages blindly.
 4. **Medium: guest policy:** decide whether a shared, passwordless account with
    boot-only cleanup is appropriate; changing it needs local PAM/GDM and
@@ -175,11 +178,10 @@ to a permanently lost key.
    profile sandboxing or complete plugin dependency lock requires explicit
    compatibility review, not speculative hardening.
 
-**Commit signing:** the proposed focused code commit failed (`gpg: signing failed:
-Timeout` after pinentry launched). Unlock the existing signing identity yourself
-and make signed code, CI/template and documentation commits. Do not disable the
-configured signature merely to mark this audit complete. The changes are
-staged for review and subsequent signed commits.
+**Historical commit signing note:** the proposed focused code commit failed
+(`gpg: signing failed: Timeout` after pinentry launched). The audit did not
+disable signing or force an unsigned commit. This is a record of the audit
+environment, not a pending action on the current branch.
 
 No production privileges, disk, secrets, VPN resolver policy, boot setting or
 active credentials were changed by this project.

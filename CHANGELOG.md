@@ -21,10 +21,18 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # Changelog
 
-All changes are relative to `neodots-feat-river-wayland.zip` as uploaded.
-None of them has been evaluated or built: the audit environment had no Nix.
-Run `nix flake check` and `nixos-rebuild build-vm --flake .#<hostname>` first.
-Open findings are in `docs/UNRESOLVED-ISSUES.txt`.
+This file contains an earlier audit changelog, not a complete release history.
+For current behavior see the [README](README.md), and for dated validation
+results see the [implementation report](docs/audits/FINAL-REPORT.md). The Git
+commit history is the authoritative record of subsequent changes.
+
+## Historical River/Wayland audit (archived record)
+
+All changes below are relative to `neodots-feat-river-wayland.zip` as uploaded.
+They had not been evaluated or built at the time of that audit. The old
+Quickshell watcher, Polybar, DNS-over-TLS and CI hardware references are
+historical, not instructions for the current configuration. The associated
+findings are retained in [UNRESOLVED-ISSUES.txt](docs/UNRESOLVED-ISSUES.txt).
 
 ## Added
 

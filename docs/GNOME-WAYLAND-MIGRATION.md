@@ -21,6 +21,11 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # GNOME on Wayland migration
 
+This is a historical migration record. Current installation and validation
+instructions are in the [README](../README.md#safe-manual-setup); see the
+[implementation report](audits/FINAL-REPORT.md) for dated evidence. The change
+map describes the original migration, not every subsequent package update.
+
 ## Scope and policy
 
 The primary NixOS session is GNOME on Wayland. GDM is the login manager. XWayland is explicitly disabled, so an X11-only application is expected to fail to launch rather than silently create an X11 compatibility session. River remains available as an optional, separate Wayland session through the existing session package.
@@ -31,7 +36,7 @@ The primary NixOS session is GNOME on Wayland. GDM is the login manager. XWaylan
 
 | File or area | Before | Migration |
 |---|---|---|
-| flake.nix | Pins Nixpkgs to 26.05 | Tracks NixOS unstable; Home Manager and Catppuccin stay on their 26.05 release branches and follow the same Nixpkgs input; adds Spicetify-Nix |
+| flake.nix | Pins Nixpkgs to 26.05 | Tracks NixOS unstable; originally used 26.05 integration branches and added Spicetify-Nix. The current flake uses Home Manager's default upstream branch and Catppuccin release-26.05, both following Nixpkgs |
 | hosts/nixos/default.nix | Imports desktop-xfce.nix | Imports desktop-gnome.nix; River session registration remains |
 | modules/desktop/desktop-gnome.nix | No GNOME module | Enables GNOME, GDM, default GNOME session, portals and strict Wayland environment; disables XWayland |
 | hosts/nixos/home.nix | Home Manager X session, XFCE xfconf, Polybar/Picom imports | Removes X session and XFCE settings; uses Home Manager dconf for keyboard shortcuts and US keyboard layout |
@@ -49,7 +54,7 @@ The existing Catppuccin Home Manager theme, Waterfox profile customizations, Ala
 
 ## Unstable Fish compatibility
 
-The locked unstable Fish package is 4.9.3, but the NixOS and Home Manager completion generators still call `share/fish/tools/create_manpage_completions.py`, removed upstream in Fish 4.8.0. This breaks package builds such as Alacritty's generated Fish completions even though the configuration evaluates.
+At the time of the migration, the locked unstable Fish package was 4.9.3, but the NixOS and Home Manager completion generators still call `share/fish/tools/create_manpage_completions.py`, removed upstream in Fish 4.8.0. This breaks package builds such as Alacritty's generated Fish completions even though the configuration evaluates.
 
 The workaround sets `programs.fish.generateCompletions = false` for both NixOS and the relevant Home Manager users. This disables only the automatic generation of completions from man pages; Fish's built-in completions and completions shipped directly by packages remain available. Revisit this override after Nixpkgs updates its completion generator. See [Nixpkgs issue #535122](https://github.com/NixOS/nixpkgs/issues/535122).
 
@@ -89,11 +94,13 @@ CI source/evaluation checks are added, but they cannot prove that the session re
 
 1. Review the proposed system generation:
    ~~~bash
-   sudo nixos-rebuild dry-build --flake /etc/nixos#nixos
+   HOST=your-host # replace with the configured hostname, from the checkout
+   nix build ".#nixosConfigurations.${HOST}.config.system.build.toplevel" --no-link
    ~~~
-2. Apply the generation and reboot or log out:
+2. Only after reviewing the build, recovery access and the README activation
+   precautions, an owner may prepare the next boot and reboot deliberately:
    ~~~bash
-   sudo nixos-rebuild switch --flake /etc/nixos#nixos
+   sudo nixos-rebuild boot --flake ".#${HOST}"
    ~~~
 3. At GDM, select GNOME. Check session type and compositor:
    ~~~bash
@@ -127,7 +134,7 @@ The Evaluate workflow runs `tests/wayland-client-smoke.nix` as a build-time test
 
 The flake also defines `checks.x86_64-linux.gnome-wayland-vm` in `tests/gnome-wayland-vm.nix`. It follows the upstream Nixpkgs GNOME integration-test pattern: start GDM, autologin a disposable test user, wait for the Wayland socket, verify GNOME Shell finishes startup, launch GNOME Console, assert XWayland is absent, reboot, and repeat startup assertions. The workflow executes this VM test only when `/dev/kvm` is readable and writable; ordinary GitHub-hosted runners do not consistently expose nested virtualization, so a skipped VM test is reported as a notice rather than a pass.
 
-The existing `nixos-build` job still builds the actual Neodots system closure, and the Evaluate job still evaluates the actual flake and system derivation. Those checks catch missing package outputs and build-time regressions in the configured package set.
+The NixOS build and Evaluate workflows use the separate `nixosConfigurations.ci` output with synthetic hardware and personal configuration disabled. Those checks catch missing package outputs and build-time regressions without overwriting the production scan. They are not proof of the owner's production system or physical desktop.
 
 Automated CI cannot prove behavior that depends on physical GPU/driver combinations, Vietnamese composition in each real application, screen sharing and portal permissions, a real Spotify login/playback session, or suspend/resume behavior on the target laptop. These remain explicit manual acceptance tests. The GNOME VM test is based on [the Nixpkgs GNOME test](https://github.com/NixOS/nixpkgs/blob/master/nixos/tests/gnome.nix) and [the NixOS test-driver documentation](https://nixos.org/manual/nixos/unstable/#sec-running-nixos-tests).
 

@@ -19,7 +19,10 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>.
 -->
 
-# Neodots Package Structure Roadmap
+# Neodots Package Structure
+
+The package-layout migration is complete. The inventory below reflects the
+current repository; the verification ledger is historical migration evidence.
 
 ## Goal
 
@@ -39,22 +42,21 @@ Make `packages/` behave like a small, repository-local nixpkgs tree:
 
 ## Phase 2 — Migrate custom derivations
 
-The custom packages now use a nixpkgs-style layout:
+The custom packages use a nixpkgs-style layout, with patches and generated
+dependency expressions beside their derivation:
 
 ```
 packages/
-├── river/
-│   ├── default.nix
-│   └── build.zig.zon.nix
-├── kwm/
-│   ├── default.nix
-│   └── kwm-build.zig.zon.nix
+├── deepseek-harness/
 ├── fcitx5-lotus/
-│   └── default.nix
+├── kwm/
+├── qbittorrent/
+├── river/
 └── shg/
-    ├── default.nix
-    └── shg-deps.nix
 ```
+
+Each directory contains a default.nix. See the actual [package tree](../packages)
+for package-local patches and dependency pins.
 
 - [x] Remove the old flat derivation files after references were updated.
 - [x] Preserve the existing package versions, source hashes, and build flags.
@@ -80,7 +82,7 @@ modules/system/packages.nix
 
 ## Phase 5 — Verification
 
-Verified on the final branch head:
+Verified on the package-migration branch head at the time (not a new verification of main):
 
 - [x] Nix formatting passed: Format workflow run #52.
 - [x] `nix flake check --all-systems --no-build` passed as part of Evaluate workflow run #51.
@@ -91,4 +93,9 @@ Verified on the final branch head:
 
 ## Future, only when needed
 
-Consider exporting custom packages through flake outputs (for example `packages.<system>.river`) if they become useful outside the NixOS configuration. Do not add an overlay or a package framework before there is a concrete consumer.
+The [flake](../flake.nix) already exports `qbittorrent`, `deepseek-harness`,
+`dsh-plugin-installer`, and the opt-in `dns-qemu` test under
+`packages.x86_64-linux`. River and KWM are selected by the River desktop module;
+other packages are selected by their owning features. Consider exporting more
+custom packages only for a concrete consumer. Do not add an overlay or package
+framework speculatively.
