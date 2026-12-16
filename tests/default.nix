@@ -296,6 +296,11 @@ let
     }
 
     {
+      name = "ChatGPT desktop is installed for the primary user";
+      ok = lib.any (p: lib.getName p == "chatgpt") cfg.home-manager.users.${username}.home.packages;
+    }
+
+    {
       name = "legacy X11 UI packages are absent from system and primary-user package lists";
       ok =
         let

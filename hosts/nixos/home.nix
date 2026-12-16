@@ -81,6 +81,9 @@ in
 
   programs.home-manager.enable = true;
 
+  # The Nixpkgs launcher uses native Wayland when NIXOS_OZONE_WL is set.
+  home.packages = [ pkgs.chatgpt ];
+
   # Spicetify-Nix wraps the official Nixpkgs Spotify package. Force native
   # Wayland instead of relying only on NIXOS_OZONE_WL in the session.
   programs.spicetify = {

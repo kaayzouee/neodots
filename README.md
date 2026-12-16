@@ -56,6 +56,8 @@ working desktop or a secure machine. See the
   qBittorrent and DeepSeek Harness recipes. Source and dependency pins live in
   the flake lock and package-local files; KWM and DSH also carry local patches.
   These are not installed by an installer.
+- The primary Home Manager profile installs ChatGPT desktop (Codex GUI) from
+  pinned Nixpkgs. Its launcher uses the existing native Wayland session settings.
 - Five development shells/templates: `cpp`, `qt`, `asm`, `rust`, `python`.
   direnv/nix-direnv and VS Code extensions are configured. See
   [toolchain notes](docs/REPRODUCIBLE-TOOLCHAINS.md).
