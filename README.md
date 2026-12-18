@@ -52,9 +52,9 @@ working desktop or a secure machine. See the
   River account. XWayland is deliberately disabled, including in Mutter. X11-only
   applications will not work. Custom [River feature modules](modules/desktop/river)
   own account capabilities, session registration, KWM and Quickshell lifecycle.
-- [packages](packages) contains pinned River 0.4, KWM, fcitx5-lotus, shg,
-  qBittorrent and DeepSeek Harness recipes. Source and dependency pins live in
-  the flake lock and package-local files; KWM and DSH also carry local patches.
+- [packages](packages) contains pinned River 0.4, KWM, fcitx5-lotus, shg, and
+  DeepSeek Harness recipes. Source and dependency pins live in the flake lock
+  and package-local files; KWM and DSH also carry local patches.
   These are not installed by an installer.
 - The primary Home Manager profile installs ChatGPT desktop (Codex GUI) from
   pinned Nixpkgs. Its launcher uses the existing native Wayland session settings.
