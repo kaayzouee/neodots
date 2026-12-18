@@ -52,7 +52,7 @@ flake.nix + flake.lock
 [machine.nix](../../hosts/nixos/machine.nix), five development shells, five
 project templates, nixfmt-tree, and three checks. There is no standalone Home
 Manager output, installer output, package output, flake-parts or import-tree.
-[configuration.nix](../../configuration.nix) is an ignored generated local file,
+`configuration.nix` was an ignored generated local file at the time of the audit,
 not the flake entry point; it must not be used to infer the flake's stateVersion.
 
 System ownership is primarily [hosts/nixos/default.nix](../../hosts/nixos/default.nix)

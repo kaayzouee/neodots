@@ -26,10 +26,11 @@ in `flake.lock`. The separately locked `dsh-nixpkgs` toolchain provides a newer
 Node 24 without changing the system Nixpkgs pin. Neither `river` nor
 `guest` receives the package or the SIWC plugin.
 
-The currently pinned upstream snapshot is 0.2.3-alpha.4 at
-`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`. The source, toolchain, patched pnpm store hash and generated security lock
-patch are pinned. Subsequent updates require build and audit verification before
-merging. The old fork is no longer a source input.
+To identify the installed snapshot, read `nodes.deepseek-harness-src.locked.rev`
+in [`flake.lock`](../flake.lock) and the `version` field in that commit’s
+upstream `package.json`. A development commit can declare the same version as a
+release candidate without being that release’s tag. The old fork is no longer
+a source input.
 
 To update the source and refresh the frozen dependency store hash:
 
@@ -62,11 +63,11 @@ resolution or audit still fails closed. If a generated patch exceeds the CI
 handoff limit (120,000 base64 characters), use a manual maintenance PR. Remove
 or refresh the overrides through review when upstream incorporates the fixes.
 The normal PR path verifies committed pins rather than silently refreshing them.
-Offline regression checks can be run with `python3 tests/check-dsh-update.py`. Major-version overrides (tar, happy-dom)
-need particular compatibility review. The patched host audit passed on 2026-12-09 with no critical or high
-advisories (18 moderate and 4 low remain); all six isolated plugin audits
-also passed. Issue #12 remains open pending the installed closure and runtime
-checks.
+Run `python3 tests/check-dsh-update.py` for offline regression coverage.
+Major-version overrides (tar, happy-dom) need particular compatibility review.
+The audit results are specific to their locked graph and the advisory database
+at the time of the run; use the latest host audit for the revision under review,
+not an older passing run.
 
 The `neodots-dsh-plugins` user service attempts to provision five pinned DSH plugins
 into the `web` profile when their installed name/version or declared source differs.
@@ -119,14 +120,13 @@ profile containing personal ChatGPT credentials with other users.
 | @dsh-lsp-packs/dsh-lsp-java | **Quarantined: not provisioned.** CI still monitors commit `258bb6409c504fa1eed20b6f70d13009522ca0ce`. |
 | dsh-github-ci | npm 1.0.0 |
 
-Ponytail 5.6.2 was rejected by DSH 0.2.3-alpha.4. The subsequent
-5.6.10 release declared `engines.dsh: >=0.2.2-rc.1 <=0.2.3-alpha.4`.
-The current 5.6.11 pin matches both the
+Keep the Ponytail pin in sync between the
 [installer](../modules/programs/deepseek-harness.nix) and
 [security workflow](../.github/workflows/dsh-plugin-security.yml).
-Verify the current release's manifest, installation and runtime compatibility
-before accepting a new pin; the earlier engine range is not evidence for
-5.6.11. No compatibility exemption is granted.
+Check `engines.dsh` against the pinned host before changing either version.
+Install the exact plugin in a disposable web profile and open its settings;
+a successful install alone does not verify the UI. No compatibility exemption
+is granted.
 
 The Java LSP package declares an upstream DSH compatibility range below
 `0.2.0`. It **has not been validated** with the upstream DSH snapshot. Its build may require an allowed Git dependency
@@ -155,13 +155,13 @@ It reports the known Java compatibility mismatch as a warning, not a failing gat
 Scheduled jobs require the workflow to be on the repository's default branch;
 GitHub Actions scheduling can be delayed.
 
-The original Zod advisory [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
-is addressed in the candidate upstream lockfile (Zod 4.6.6), which also pins
-Undici 6.29.1, 7.30.2 and 8.12.4. This is not evidence that the complete
-host closure is clean. The independent blocking `pnpm audit --prod --audit-level high`
-job audits the exact source lockfile, and the Nix install check rejects
-vulnerable Zod versions. Keep issue #12 open until the actual installed
-closure, web boot and plugin compatibility have been verified.
+The original [Zod advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
+was tracked in [issue #12](https://github.com/kaayzouee/neodots/issues/12), now
+closed. That does not establish that the host has no other advisories. The
+independent blocking `pnpm audit --prod --audit-level high` job audits the
+patched lockfile for the pinned source, and the Nix install check rejects
+vulnerable Zod versions. A host audit failure is separate from the isolated
+plugin audit results.
 
 This is a dependency-advisory check, **not a full malware/security scan**.
 It does not exercise runtime code, prove absence of credential exfiltration,

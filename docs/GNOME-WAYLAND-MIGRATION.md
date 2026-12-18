@@ -67,6 +67,7 @@ The desktop sets GDK_BACKEND=wayland, QT_QPA_PLATFORM=wayland, MOZ_ENABLE_WAYLAN
 | Alacritty, Fish, tmux | Keep; Alacritty supports native Wayland and CLI tools do not need a display server |
 | Waterfox | Keep; MOZ_ENABLE_WAYLAND=1 requests Wayland; verify about:support after login |
 | VS Code, Vesktop | Keep provisionally; both are Electron applications and NIXOS_OZONE_WL=1 requests Ozone Wayland. Runtime-check windowing, screen sharing and input methods |
+| ChatGPT desktop (Codex GUI) | The [primary Home Manager profile](../hosts/nixos/home.nix) installs Nixpkgs’ `chatgpt`; the launcher uses `NIXOS_OZONE_WL=1` to request Wayland. Verify launch and sign-in in a real session with XWayland disabled |
 | GIMP, Thunar, virt-manager, File Roller | GTK-based applications expected to use Wayland; test important dialogs, drag-and-drop and file pickers |
 | Qt applications | Force the Qt Wayland platform; an app missing a Wayland platform plugin will fail rather than intentionally fall back to X11 |
 | Wine | Replaced with wineWow64Packages.waylandFull, a Nixpkgs Wine build with X11 support disabled. Individual Windows apps may still rely on features or behaviour that do not work under Wine's Wayland driver |
