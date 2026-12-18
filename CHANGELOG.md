@@ -56,6 +56,11 @@ configuration interface.
   without making Quickshell responsible for KWM’s lifetime. ([#19])
 - Pin Ponytail 5.6.11 for compatible DeepSeek Harness prereleases. ([#22])
 
+### Security
+
+- Update DeepSeek Harness’s Vite dependency to 8.2.6 for
+  [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+
 The [earlier River/Wayland audit changelog][audit] is preserved as a historical
 record, not as a release or current setup guide.
 
