@@ -86,6 +86,18 @@
     let
       machine = import ./hosts/nixos/machine.nix;
       mutterNoXWaylandOverlay = import ./modules/desktop/mutter-no-xwayland-overlay.nix;
+      # Drop once the pinned Nixpkgs includes the PDF4QT fix (NixOS/nixpkgs#603294).
+      pdf4qtQtOverlay = _: prev: {
+        pdf4qt = prev.pdf4qt.overrideAttrs (
+          old:
+          prev.lib.optionalAttrs (old.version == "1.5.2.0") {
+            postPatch = (old.postPatch or "") + ''
+              substituteInPlace Pdf4QtLibWidgets/sources/pdfitemmodels.cpp \
+                --replace-fail '#include <QMimeDatabase>' $'#include <QMimeDatabase>\n#include <QFileInfo>'
+            '';
+          }
+        );
+      };
       mkHost =
         {
           hardwareModule,
@@ -104,7 +116,10 @@
 
             {
               nixpkgs.hostPlatform = machine.system;
-              nixpkgs.overlays = [ mutterNoXWaylandOverlay ];
+              nixpkgs.overlays = [
+                mutterNoXWaylandOverlay
+                pdf4qtQtOverlay
+              ];
             }
 
             {
