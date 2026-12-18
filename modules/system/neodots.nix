@@ -59,8 +59,7 @@
         default = false;
         description = ''
           Set when this system is installed inside a virtual machine. Installs
-          the guest tools, applies software-rendering fallbacks for River and
-          skips laptop-specific kernel modules.
+          the guest tools and skips laptop-specific kernel modules.
         '';
       };
 
@@ -141,12 +140,6 @@
         fs: fs.device == null || builtins.match "/dev/nvme[0-9]+n[0-9]+p[0-9]+" fs.device == null
       ) (lib.attrValues config.fileSystems);
       message = "[hardware] Use stable filesystem UUIDs or labels, not raw NVMe partition paths.";
-    }
-    {
-      assertion =
-        !(config.neodots.desktop.river.enable or false)
-        || config.neodots.username != config.neodots.desktop.river.user;
-      message = "The Neodots primary user must be separate from the enabled River session user.";
     }
     {
       assertion = config.neodots.username != "guest";

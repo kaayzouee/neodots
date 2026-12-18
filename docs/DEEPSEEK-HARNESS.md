@@ -23,8 +23,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 The primary Home Manager user receives DSH built from the official
 `deepseek-ai/deepseek-harness` master commit pinned by `deepseek-harness-src`
 in `flake.lock`. The separately locked `dsh-nixpkgs` toolchain provides a newer
-Node 24 without changing the system Nixpkgs pin. Neither `river` nor
-`guest` receives the package or the SIWC plugin.
+Node 24 without changing the system Nixpkgs pin. The guest account does not
+receive the package or the SIWC plugin.
 
 To identify the installed snapshot, read `nodes.deepseek-harness-src.locked.rev`
 in [`flake.lock`](../flake.lock) and the `version` field in that commit’s

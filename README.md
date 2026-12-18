@@ -22,7 +22,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 # Neodots
 
 A personal **x86_64-linux NixOS configuration** with reusable NixOS modules,
-Home Manager, GNOME on Wayland, a custom River/KWM/Quickshell desktop, custom
+Home Manager, GNOME on Wayland, custom
 packages and pinned development toolchains. It is not a generic distribution.
 The machine-aware installer is **cancelled**; installation and recovery are
 manual. No graphical or terminal installer is planned.
@@ -43,18 +43,16 @@ working desktop or a secure machine. See the
 - [default.nix](hosts/nixos/default.nix) composes system features. System modules
   own accounts, services, boot/network and hardware; Home Manager owns user
   configuration and user services. See [modules](modules).
-- Home Manager has separate [primary](hosts/nixos/home.nix),
-  [River](hosts/nixos/river-home.nix) and [guest](hosts/nixos/guest-home.nix) profiles.
-  Primary and River are intentionally administrators with password-authenticated
+- Home Manager has separate [primary](hosts/nixos/home.nix) and
+  [guest](hosts/nixos/guest-home.nix) profiles. The primary user has password-authenticated
   sudo, NetworkManager, libvirt and uinput access. The guest is intentionally
   passwordless locally, unprivileged, and cleaned **at boot, not logout**.
-- GNOME/GDM is the default desktop; select **river** in GDM for the configured
-  River account. XWayland is deliberately disabled, including in Mutter. X11-only
-  applications will not work. Custom [River feature modules](modules/desktop/river)
-  own account capabilities, session registration, KWM and Quickshell lifecycle.
-- [packages](packages) contains pinned River 0.4, KWM, fcitx5-lotus, shg, and
-  DeepSeek Harness recipes. Source and dependency pins live in the flake lock
-  and package-local files; KWM and DSH also carry local patches.
+- GNOME on Wayland is the supported desktop, with GDM as the login manager.
+  XWayland is deliberately disabled, including in Mutter; X11-only applications
+  will not work.
+- [packages](packages) contains pinned fcitx5-lotus, shg, and DeepSeek Harness
+  recipes. Source and dependency pins live in the flake lock and package-local
+  files; DeepSeek Harness also carries local patches.
   These are not installed by an installer.
 - The primary Home Manager profile installs ChatGPT desktop (Codex GUI) from
   pinned Nixpkgs. Its launcher uses the existing native Wayland session settings.
@@ -133,14 +131,14 @@ Do not enable persistence or change encryption/boot layout just to satisfy a tes
 
 Before activation, ensure recovery media, a known-good generation and an
 administrative login are available. Root emergency access remains locked by
-default. Newly created primary/River accounts have **no committed password**;
-keep an existing privileged recovery session while setting their passwords
+default. A newly created primary account has **no committed password**;
+keep an existing privileged recovery session while setting its password
 locally with `passwd` after first activation, before logging out. Do not commit
-passwords, hashes or keys. The configured River user defaults to `river`.
+passwords, hashes or keys.
 
 After reviewing the build, an owner may use `sudo nixos-rebuild boot --flake
 ".#${HOST}"` to prepare the next boot, then reboot deliberately and validate
-login, storage, network and both desktops. This writes the boot configuration;
+login, storage, network and the GNOME desktop. This writes the boot configuration;
 it is not a harmless evaluation command. `nixos-rebuild test` changes the running
 system temporarily; `switch` changes the running system and boot default.
 Neither is run by the audit or CI. Failed evaluation/build leaves the active
@@ -165,24 +163,14 @@ Boot and full-disk encryption are not established by this repository. Guest
 logout privacy, VPN DNS integration and physical protection require explicit
 owner decisions; see [security findings](docs/security/SECURITY-AUDIT.md).
 
-## River production and development
+## Moving from River to GNOME
 
-Defaults preserve `wheel`, `libvirtd`, `uinput`, `networkmanager` memberships.
-`neodots.desktop.river` exposes `enable`, `user` and capability flags
-`permissions.{admin,virtualization,input,networkManagement}`. Changing them is a
-policy decision, not a recommended automatic hardening step.
-
-Production Quickshell uses an immutable Home Manager deployment. There is no
-hard-coded checkout watcher or out-of-store production symlink. For explicit
-local development, set the River Home Manager option
-`neodots.quickshell.developmentSource` to an absolute directory containing
-`shell.qml`; Quickshell loads and natively watches that actual directory. Use
-`home-manager.users.<configured-river-user>` from a NixOS module. Missing/invalid
-sources fail clearly. After repeated startup failures, fix the source and run
-`systemctl --user reset-failed neodots-quickshell; systemctl --user restart
-neodots-quickshell`. Quickshell is session-bound and can restart without killing
-KWM. See [desktop notes](docs/QUICKSHELL-BARS.md) for UI history; some legacy
-Riverctl/XFCE actions remain unresolved and are not evidence of working controls.
+The former River/KWM session and its Quickshell configuration are no longer
+managed here. Before activating this change, make sure you can sign in to the
+primary GNOME account, back up any files you still need from the old River
+account, and remove any local overrides for `neodots.desktop.river`.
+The [previous configuration and notes](https://github.com/kaayzouee/neodots/blob/8cca6aedf85dc546740c063eb2ea6749199e4dd6/docs/QUICKSHELL-BARS.md)
+remain available in Git history.
 
 ## Development and testing
 
@@ -204,12 +192,10 @@ nix build .#checks.x86_64-linux.config-invariants \
   .#checks.x86_64-linux.sops-recovery \
   .#checks.x86_64-linux.dsh-installer \
   .#checks.x86_64-linux.dsh-web-boot \
-  .#checks.x86_64-linux.river-session \
-  .#checks.x86_64-linux.river-quickshell \
   .#checks.x86_64-linux.cpp-toolchain --no-link
 # Disposable VM tests require accessible /dev/kvm:
 nix build .#checks.x86_64-linux.security-persistence-vm \
-  .#checks.x86_64-linux.river-vm .#checks.x86_64-linux.gnome-wayland-vm --no-link
+  .#checks.x86_64-linux.gnome-wayland-vm --no-link
 # Build-only synthetic configuration, never install this output:
 nix build .#nixosConfigurations.ci.config.system.build.toplevel --no-link
 ```
@@ -220,7 +206,7 @@ A moving local checkout intentionally shares updates across projects; pin a
 project reference for historical replay. Only allow trusted direnv files.
 
 CI retains formatting, full CI-host build, QML lint, headless Wayland clients
-and conditional GNOME VM checks, and adds security/recovery/River tests. KVM
+and conditional GNOME VM checks, and adds security/recovery tests. KVM
 skips are explicit, not passes. The DSH advisory audit covers a freshly resolved
 dependency graph, not personal profiles or arbitrary plugin behavior; see
 [DSH supply-chain limits](docs/DEEPSEEK-HARNESS.md).
@@ -229,7 +215,7 @@ dependency graph, not personal profiles or arbitrary plugin behavior; see
 
 See [reproducibility boundaries](docs/REPRODUCIBILITY.md) for external state,
 pinning and disk-failure recovery; [final report](docs/audits/FINAL-REPORT.md) for
-verified versus untested behavior and owner approvals. Physical GPU/GDM River
+verified versus untested behavior and owner approvals. Physical GPU/GDM
 selection, VPN/failure DNS behavior, automatic locking and full root-reset or
 rollback workflows need separate validation. Btrfs tuning is not snapshot backup.
 Historical [installer proposal](docs/INSTALLER-PLAN.md) is cancelled, not a roadmap.

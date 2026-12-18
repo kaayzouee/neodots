@@ -35,13 +35,6 @@ in
 
       services.qemuGuest.enable = cfg.platform == "qemu";
       services.spice-vdagentd.enable = cfg.platform == "qemu";
-
-      # Virtual GPUs often lack a hardware cursor plane and a GBM renderer.
-      # Without these River can start with a black screen or no pointer.
-      environment.sessionVariables = {
-        WLR_NO_HARDWARE_CURSORS = "1";
-        WLR_RENDERER_ALLOW_SOFTWARE = "1";
-      };
     })
 
     # `nixos-rebuild build-vm --flake .#<hostname>` (QEMU, uses KVM when
@@ -61,12 +54,7 @@ in
 
         # Passwords are otherwise unset, which would make the VM unusable.
         # This only exists in the throwaway VM.
-        users.users = {
-          ${config.neodots.username}.initialPassword = "neodots";
-        }
-        // lib.optionalAttrs config.neodots.desktop.river.enable {
-          ${config.neodots.desktop.river.user}.initialPassword = "neodots";
-        };
+        users.users.${config.neodots.username}.initialPassword = "neodots";
 
         virtualisation = {
           memorySize = 4096;

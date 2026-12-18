@@ -84,8 +84,7 @@ If clang is bumped in `flake.nix`, no project needs a commit. `direnv reload` pi
 │    └── asm/{.envrc}
 │
 └── hosts/nixos/
-     ├── home.nix          ← programs.direnv, GNOME dconf Ctrl+Alt+T
-     └── river-home.nix    ← programs.direnv, programs.vscode extensions
+     └── home.nix          ← programs.direnv, GNOME dconf Ctrl+Alt+T
 ```
 
 Each template now accepts an explicit `NEODOTS_FLAKE` override (including an immutable flake reference), with `~/neodots` retained as the convenience default. Set it before direnv activation when the checkout lives elsewhere. Apart from its license header, the template contains:
@@ -200,7 +199,7 @@ direnv allow
 
 ## Direnv integration
 
-`programs.direnv` is enabled in both `home.nix` and `river-home.nix`:
+`programs.direnv` is enabled in `home.nix`:
 
 ```nix
 programs.direnv = {

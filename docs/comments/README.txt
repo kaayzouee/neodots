@@ -20,6 +20,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 
 Long comments that were moved out of source files live in this directory.
 Each source file keeps a one-line pointer such as
-"See docs/comments/kwm-config.txt, section 3."
+"See docs/comments/boot.txt."
 Add new long notes here instead of inline when a comment grows past about
 six lines.

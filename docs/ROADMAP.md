@@ -49,8 +49,6 @@ dependency expressions beside their derivation:
 packages/
 ├── deepseek-harness/
 ├── fcitx5-lotus/
-├── kwm/
-├── river/
 └── shg/
 ```
 
@@ -87,14 +85,13 @@ Verified on the package-migration branch head at the time (not a new verificatio
 - [x] `nix flake check --all-systems --no-build` passed as part of Evaluate workflow run #51.
 - [x] NixOS system derivation evaluation passed in Evaluate workflow run #51.
 - [x] NixOS system build passed: NixOS workflow run #60.
-- [x] The NixOS build closure included River 0.4.8, KWM 0.3.0, Fcitx5 Lotus 4.0.1, and shg 0.2.6.
+- [x] The NixOS build closure included Fcitx5 Lotus 4.0.1 and shg 0.2.6.
 - [x] The tracked `hardware-configuration.nix` remained byte-for-byte unchanged during the package-structure migration.
 
 ## Future, only when needed
 
 The [flake](../flake.nix) already exports `deepseek-harness`, `dsh-plugin-installer`,
 and the opt-in `dns-qemu` test under
-`packages.x86_64-linux`. River and KWM are selected by the River desktop module;
-other packages are selected by their owning features. Consider exporting more
+`packages.x86_64-linux`. Other packages are selected by their owning features. Consider exporting more
 custom packages only for a concrete consumer. Do not add an overlay or package
 framework speculatively.
