@@ -92,6 +92,13 @@ nix flake check --all-systems --no-build --no-write-lock-file
 nix build .#checks.x86_64-linux.config-invariants --no-link
 ```
 
+The [NixOS workflow](../.github/workflows/nixos.yml) builds the synthetic
+`nixosConfigurations.ci` system first, then smoke-tests the DSH web profile in
+a separate step. The job has a 45-minute limit. Check which step finished
+before interpreting a timeout or failure: a successful dependency build is
+not a successful system build, and a successful system build is not a DSH
+runtime test.
+
 ## Automated runtime coverage
 
 With readable and writable /dev/kvm, run the disposable integration tests:

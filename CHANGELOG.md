@@ -21,84 +21,49 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # Changelog
 
-This file contains an earlier audit changelog, not a complete release history.
-For current behavior see the [README](README.md), and for dated validation
-results see the [implementation report](docs/audits/FINAL-REPORT.md). The Git
-commit history is the authoritative record of subsequent changes.
+Notable changes to Neodots are recorded here. This changelog follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
+[Semantic Versioning](https://semver.org/).
 
-## Historical River/Wayland audit (archived record)
+The proposed first release is `0.1.0`. Until it is tagged, changes stay under
+Unreleased. In the `0.x` series, use patch versions for compatible fixes and
+minor versions for new features or breaking configuration changes; call out
+any migration steps. Reserve `1.0.0` for a deliberate commitment to a stable
+configuration interface.
 
-All changes below are relative to `neodots-feat-river-wayland.zip` as uploaded.
-They had not been evaluated or built at the time of that audit. The old
-Quickshell watcher, Polybar, DNS-over-TLS and CI hardware references are
-historical, not instructions for the current configuration. The associated
-findings are retained in [UNRESOLVED-ISSUES.txt](docs/UNRESOLVED-ISSUES.txt).
+## Unreleased
 
-## Added
+### Added
 
-- `tests/default.nix` and `checks.<system>.config-invariants` in `flake.nix`:
-  evaluation-time invariants for the guest account, the river user, sudo,
-  boot, Btrfs, VM profile, persistence, DNS and input method. A failing
-  invariant is reported by name and makes `nix flake check --no-build` fail.
-- `tests/license-headers.py`: checks (and with `add FILE DESC` inserts) the
-  GPL v3 header; run in CI by the new `license-headers` job in `format.yml`.
-- `REUSE.toml`: license annotations for files that cannot carry a header
-  (flake.lock, encrypted secrets, the kwm patch, SVG icons).
-- `modules/system/vm.nix` and options `neodots.vm.{enable,platform}`: guest
-  tools for VMware or QEMU, River software-rendering fallbacks, and a
-  `virtualisation.vmVariant` profile for `nixos-rebuild build-vm`.
-- `modules/system/btrfs.nix` and option `neodots.btrfs.enable` (default off):
-  zstd compression, noatime and monthly scrub. Evaluation fails unless the
-  root filesystem is Btrfs.
-- Option `neodots.boot.configurationLimit` (default 8).
-- Assertion that `neodots.persistence.enable` has a `neededForBoot` `/persist`.
-- Assertion that the primary user is not named `river`.
-- Docs: `UNRESOLVED-ISSUES.txt`, `VM-TESTING.md`, `BTRFS-MIGRATION.md`, and
-  `docs/comments/*.txt` (moved long comments).
+- Install ChatGPT desktop (Codex GUI) for the primary Home Manager user with a
+  native Wayland launch path. ([#27])
 
-## Changed
+### Changed
 
-- Every source file now carries the full GPL v3 notice, a
-  "Neodots - <description>" line, copyright and author, at the top of the file
-  (after a shebang if there is one).
-- Long comment blocks (7+ lines) moved to `docs/comments/` and replaced with a
-  one-line pointer: kwm config (8 blocks), fastfetch, guest-home, home,
-  inputmethod, tests, and the dead commented-out resolver block in
-  networking.nix.
-- `boot.nix`: systemd-boot menu bounded by `neodots.boot.configurationLimit`,
-  kernel command-line editor disabled, `asus-nb-wmi` skipped inside VMs.
-- `river-home.nix`: the Quickshell watcher no longer spins when the live
-  checkout is missing (directory guard, 5 s and 30 s backoff,
-  `ConditionPathExists`).
-- `guest-home.nix`: Alacritty bindings that send tmux prefixes are cleared for
-  the guest (plain bash, no tmux).
-- `inputmethod.nix`: fcitx5-lotus user taken from `neodots.username`.
-- CI stub hardware configuration (`evaluate.yml`, `nixos.yml`) now declares
-  `/boot`, which the new invariants require.
-- `.gitignore`: ignore `__pycache__/`.
-- `config/polybar/scripts/battery.sh`: shebang is the first line again.
+- Build DeepSeek Harness from pinned official upstream commits rather than
+  the previous fork. The source updater verifies the dependency audit, build,
+  web boot, and pinned plugin installation before proposing an update. ([#18], [#20])
 
-## Fixed
+### Removed
 
-- Boot: the unbounded systemd-boot generation list on the ESP shared with
-  Windows is the leading suspect for "Failed to start Find NixOS closure".
-  Not confirmed; see A1 in `docs/UNRESOLVED-ISSUES.txt`.
-- Enabling persistence or Btrfs without the matching filesystem used to
-  produce an emergency-mode boot; it now fails at evaluation.
+- Stop installing PDF4QT. No replacement is installed. ([#30])
+- Stop installing qBittorrent and remove its custom package, source pin, and
+  scheduled updater. This does not delete existing user data. ([#31])
 
-## Btrfs switch
+### Fixed
 
-- `hosts/nixos/machine.nix`: `neodots.btrfs.enable = true`.
-- New option `neodots.btrfs.mountPoints` (default `[ "/" ]`): mount points that
-  get zstd compression and noatime; each must be a Btrfs mount.
-- The btrfs assertion now checks every listed mount point, not only `/`.
-- CI stub hardware configuration (`evaluate.yml`, `nixos.yml`) uses a Btrfs root.
-- The btrfs assertion message names each offending mount point and the
-  filesystem type found (or "not declared").
-- Replace `hardware-configuration.nix` with the file generated on the Btrfs
-  machine; the one in the audited zip is stale ext4 and fails evaluation.
+- Stop the River session’s Quickshell target when the compositor exits,
+  without making Quickshell responsible for KWM’s lifetime. ([#19])
+- Pin Ponytail 5.6.11 for compatible DeepSeek Harness prereleases. ([#22])
 
-## Not changed on purpose
+The [earlier River/Wayland audit changelog][audit] is preserved as a historical
+record, not as a release or current setup guide.
 
-- DNS-over-TLS has no fallback resolver yet (decision B1).
-- `hardware-configuration.nix` is untouched and excluded from header checks.
+[#18]: https://github.com/kaayzouee/neodots/pull/18
+[#19]: https://github.com/kaayzouee/neodots/pull/19
+[#20]: https://github.com/kaayzouee/neodots/pull/20
+[#22]: https://github.com/kaayzouee/neodots/pull/22
+[#27]: https://github.com/kaayzouee/neodots/pull/27
+[#30]: https://github.com/kaayzouee/neodots/pull/30
+[#31]: https://github.com/kaayzouee/neodots/pull/31
+[audit]: https://github.com/kaayzouee/neodots/blob/1f7a9a4d1d227fb4be2960c8d6d90be09834340b/CHANGELOG.md
