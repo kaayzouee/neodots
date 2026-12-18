@@ -85,7 +85,6 @@ let
     imagemagick
     gimp
     cava
-    pdf4qt
     vesktop
   ];
 
