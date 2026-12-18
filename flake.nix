@@ -24,11 +24,6 @@
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz";
 
-    qbittorrent-src = {
-      url = "github:qbittorrent/qBittorrent/master";
-      flake = false;
-    };
-
     deepseek-harness-src = {
       url = "github:deepseek-ai/deepseek-harness/master";
       flake = false;
@@ -72,7 +67,6 @@
     {
       self,
       nixpkgs,
-      qbittorrent-src,
       deepseek-harness-src,
       dsh-nixpkgs,
       catppuccin,
@@ -95,7 +89,7 @@
           system = machine.system;
 
           specialArgs = {
-            inherit waterfox qbittorrent-src;
+            inherit waterfox;
           };
 
           modules = [
@@ -302,8 +296,6 @@
           pkgs = nixpkgs.legacyPackages.${machine.system};
         in
         {
-          qbittorrent = pkgs.callPackage ./packages/qbittorrent { inherit qbittorrent-src; };
-
           deepseek-harness =
             dsh-nixpkgs.legacyPackages.${machine.system}.callPackage ./packages/deepseek-harness
               {

@@ -50,7 +50,6 @@ packages/
 ├── deepseek-harness/
 ├── fcitx5-lotus/
 ├── kwm/
-├── qbittorrent/
 ├── river/
 └── shg/
 ```
@@ -93,8 +92,8 @@ Verified on the package-migration branch head at the time (not a new verificatio
 
 ## Future, only when needed
 
-The [flake](../flake.nix) already exports `qbittorrent`, `deepseek-harness`,
-`dsh-plugin-installer`, and the opt-in `dns-qemu` test under
+The [flake](../flake.nix) already exports `deepseek-harness`, `dsh-plugin-installer`,
+and the opt-in `dns-qemu` test under
 `packages.x86_64-linux`. River and KWM are selected by the River desktop module;
 other packages are selected by their owning features. Consider exporting more
 custom packages only for a concrete consumer. Do not add an overlay or package
