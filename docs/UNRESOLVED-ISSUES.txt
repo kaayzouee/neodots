@@ -1,6 +1,6 @@
 SPDX-License-Identifier: GPL-3.0-only
 
-Neodots - Open findings from the feat/river-wayland audit that are not
+Neodots - Open findings from the earlier desktop audit that are not
          fixed.
 
 Copyright (C) 2026 kaayzouee
@@ -19,7 +19,7 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>.
 
 
-HISTORICAL ISSUES - feat/river-wayland audit
+HISTORICAL ISSUES - earlier desktop audit
 =============================================
 
 This is the earlier audit record, not a current diagnosis or active permission
@@ -29,11 +29,11 @@ without validating the actual storage topology and obtaining owner approval.
 
 Superseded: DNS is now static plaintext (not Stubby); GDM/GNOME replaced LightDM/
 XFCE; tracked hardware is Btrfs, explicitly selected separately from CI fixtures;
-River admin/libvirtd permissions are intentional and configurable, not candidates
-for automatic removal; Quickshell uses a session-bound immutable/default or
-explicit live-source mode. Recovery/desktop VM coverage is now present; see the
+Recovery/desktop VM coverage is now present; see the
 current report for actual run results. Historical root/ESP failure, license
 provenance and full root-reset readiness remain unconfirmed where stated.
+
+Complete historical record: https://github.com/kaayzouee/neodots/blob/8cca6aedf85dc546740c063eb2ea6749199e4dd6/docs/UNRESOLVED-ISSUES.txt
 
 Everything below was found during the audit and is NOT fixed by the audit
 patch. Items are grouped by what is needed to close them. Nothing in the audit
@@ -67,19 +67,13 @@ A2. "Browser does not connect" on the guest session is unconfirmed.
     If ping works and dig fails, DNS is the cause.
 
 A3. Provenance and licensing of third-party-derived files (author to confirm):
-      packages/river, packages/kwm, packages/fcitx5-lotus, packages/shg,
-      packages/kwm/set-floating-action.patch
+      packages/fcitx5-lotus, packages/shg
         Headers now state the repository licence for the author's own changes.
         If these recipes were adapted from nixpkgs (MIT), the MIT notice must
         be kept with them. Nothing was changed on that assumption.
       config/fastfetch/config.jsonc
         config/fastfetch/LICENSE says some code is MIT and "marked in the
         source files", but the file carries no such marker.
-      config/quickshell/neodots/assets/icons/*.svg
-        MacTahoe icons are covered by REUSE.toml as GPL-3.0-only upstream
-        work. The five svg files outside the mactahoe directory have no
-        recorded origin.
-
 
 B. Needs a design decision
 --------------------------
@@ -104,51 +98,29 @@ B4. Btrfs is now enabled in machine.nix (the machine already runs Btrfs).
     Snapshots (snapper or btrbk) are not configured. Btrfs does not fix the
     boot failure and is not what makes the configuration reproducible.
 
-B5. The river user is in wheel and libvirtd (root-equivalent) and duplicates
-    the primary admin. Consider an unprivileged river user with sudo only on
-    the primary account.
-
-B6. Quickshell hot reload is ineffective. river-home.nix installs the config
-    into the read-only store but the watcher watches the live checkout.
-    home.file with mkOutOfStoreSymlink would make edits take effect, at the
-    cost of purity.
-
 B7. nix.gc deletes generations older than 14 days weekly, while the boot menu
     keeps up to neodots.boot.configurationLimit entries. Between a GC run and
     the next switch, menu entries can point at deleted closures. Consider a
     longer delete-older-than or a GC that also reinstalls the bootloader.
 
 B8. The guest home is wiped only at boot (D! tmpfiles rule), not at logout.
-    The guest can also see and start the River session in LightDM, which has
-    no guest configuration.
 
 
 C. Hardcoded values and tidy-ups
 --------------------------------
 
-C1. river-home.nix hardcodes /home/river/neodots for the watcher; the river
-    username is hardcoded in several modules.
 C2. Time zone Asia/Bangkok and the mt7921e modprobe quirk apply to every
     machine that uses this flake.
 C3. modules/system/xsession.nix is a Home Manager module living under
     modules/system. modules/programs/vscode.nix is intentionally not imported
     (see hosts/nixos/default.nix) and is dead code.
-C4. wallpaper.nix and wallpaper-swaybg.nix are near-duplicates.
 C5. hardware-configuration.nix is in .gitignore but the PR tracks it, and the
     README disagrees. Pick one policy. It is also excluded from the license
     header check because it is generated.
-C6. River and kwm compile from source on every machine (no binary cache);
-    the hand-edited kwm patch (set-floating-action.patch) is fragile.
-    wlroots_0_20 availability in nixos-26.05 was not verified.
-
-
 D. Test gaps
 ------------
 
 D1. CI evaluates and builds but never boots. Nothing exercises guest login,
-    the River session, stubby, or the persistence path at runtime.
+    Stubby, or the persistence path at runtime.
 D2. The invariants in tests/default.nix check evaluated configuration only.
-    The shell logic inside river-home.nix (watcher loop, init script) has no
-    test.
 D3. The VM profile (neodots.vm, virtualisation.vmVariant) is unverified.
-    Software rendering of River under VMware or QEMU needs a real run.

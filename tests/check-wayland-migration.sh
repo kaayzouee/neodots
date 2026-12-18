@@ -37,11 +37,6 @@ if grep -nEi "$forbidden" "${active_paths[@]}"; then
   exit 1
 fi
 
-if grep -nEi 'xwayland|libx11|xwaylandSupport' packages/river/default.nix; then
-  echo "River package still exposes optional XWayland/X11 build support." >&2
-  exit 1
-fi
-
 grep -Fq 'services.desktopManager.gnome.enable = true;' modules/desktop/desktop-gnome.nix
 grep -Fq 'services.displayManager.gdm.enable = true;' modules/desktop/desktop-gnome.nix
 grep -Fq 'programs.xwayland.enable = lib.mkForce false;' modules/desktop/desktop-gnome.nix

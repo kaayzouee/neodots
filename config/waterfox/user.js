@@ -88,7 +88,7 @@ user_pref("media.peerconnection.enabled", false);
 // Neodots userChrome compatibility
 // ---------------------------------------------------------------------------
 
-// These preferences support the existing River userChrome.css customization.
+// These preferences support the existing userChrome.css customization.
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("browser.tabs.drawInTitlebar", true);
 user_pref("widget.gtk.non-native-titlebar-buttons.enabled", true);

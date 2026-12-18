@@ -28,7 +28,7 @@ map describes the original migration, not every subsequent package update.
 
 ## Scope and policy
 
-The primary NixOS session is GNOME on Wayland. GDM is the login manager. XWayland is explicitly disabled, so an X11-only application is expected to fail to launch rather than silently create an X11 compatibility session. River remains available as an optional, separate Wayland session through the existing session package.
+The primary NixOS session is GNOME on Wayland. GDM is the login manager. XWayland is explicitly disabled, so an X11-only application is expected to fail to launch rather than silently create an X11 compatibility session. GNOME is the only configured desktop.
 
 “Zero X11 leftovers” here means no X11 desktop/session manager, no XFCE session configuration, no X11-only compositor/panel/wallpaper utility, no XWayland server, and no application intentionally configured to select the X11 backend. Some cross-platform applications may still have optional X11-related code or shared libraries in their upstream build; removing every such library would require replacing many unrelated applications and is not the same as running an X11 session.
 
@@ -37,20 +37,19 @@ The primary NixOS session is GNOME on Wayland. GDM is the login manager. XWaylan
 | File or area | Before | Migration |
 |---|---|---|
 | flake.nix | Pins Nixpkgs to 26.05 | Tracks NixOS unstable; originally used 26.05 integration branches and added Spicetify-Nix. The current flake uses Home Manager's default upstream branch and Catppuccin release-26.05, both following Nixpkgs |
-| hosts/nixos/default.nix | Imports desktop-xfce.nix | Imports desktop-gnome.nix; River session registration remains |
+| hosts/nixos/default.nix | Imports desktop-xfce.nix | Imports desktop-gnome.nix |
 | modules/desktop/desktop-gnome.nix | No GNOME module | Enables GNOME, GDM, default GNOME session, portals and strict Wayland environment; disables XWayland |
 | hosts/nixos/home.nix | Home Manager X session, XFCE xfconf, Polybar/Picom imports | Removes X session and XFCE settings; uses Home Manager dconf for keyboard shortcuts and US keyboard layout |
 | hosts/nixos/guest-home.nix | Polybar, Picom, feh and XFCE app finder | Removes these imports/packages; guest uses GNOME through GDM |
 | modules/theming/wallpaper.nix | feh sets X11 root-window background | Picks a random picture and updates GNOME background preferences with gsettings |
 | modules/system/packages.nix | Picom, NetworkManager applet, Dunst and a standalone Spotify package | Removes desktop tools GNOME replaces; keeps Wine's Wayland-only variant. Spotify is installed once through Spicetify-Nix in the primary user's Home Manager configuration |
-| packages/river/default.nix | Optional XWayland/X11 build path | Removes xwayland, libx11 and xwaylandSupport from the River recipe |
 | .github/workflows/evaluate.yml | Nix evaluation/build checks | Adds a fast source-level regression test to reject old desktop components |
 | tests/default.nix | Existing NixOS account/system invariants | Adds GNOME/GDM/default-session, disabled-XWayland and legacy-package assertions |
 | Removed files | XFCE module, Home Manager X session module, Polybar module/config/helper, Picom module and obsolete XFCE comment | Deleted instead of leaving dormant imports/files |
 
 GNOME's Mutter compositor replaces Picom. GNOME Shell provides the panel, workspace overview, app launcher, network Quick Settings and notification centre that Polybar, xfce4-appfinder, networkmanagerapplet and Dunst were providing. GNOME's background preferences replace feh.
 
-The existing Catppuccin Home Manager theme, Waterfox profile customizations, Alacritty, Fish, tmux, Thunar and the native Wayland River setup are retained. Thunar is GTK-based and is not inherently an X11-only application; Nautilus is the GNOME-native alternative if tighter desktop integration is preferred.
+The existing Catppuccin Home Manager theme, Waterfox profile customizations, Alacritty, Fish, tmux and Thunar are retained. Thunar is GTK-based and is not inherently an X11-only application; Nautilus is the GNOME-native alternative if tighter desktop integration is preferred.
 
 ## Unstable Fish compatibility
 

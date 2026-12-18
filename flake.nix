@@ -138,14 +138,6 @@
                   guest = {
                     imports = [ ./hosts/nixos/guest-home.nix ];
                   };
-                }
-                // nixpkgs.lib.optionalAttrs config.neodots.desktop.river.enable {
-                  ${config.neodots.desktop.river.user} = {
-                    imports = [
-                      ./hosts/nixos/river-home.nix
-                      catppuccin.homeModules.catppuccin
-                    ];
-                  };
                 };
               }
             )
@@ -345,7 +337,7 @@
                 cd source
                 python3 tests/repository-policy.py
                 actionlint .github/workflows/*.yml
-                shellcheck -s bash tests/check-wayland-migration.sh modules/personal/check-age-key.sh modules/desktop/river/session.sh
+                shellcheck -s bash tests/check-wayland-migration.sh modules/personal/check-age-key.sh
                 touch $out
               '';
 
@@ -362,36 +354,6 @@
                 cmake --build build
                 test "$(build/smoke)" = toolchain-ok
                 test -s build/compile_commands.json
-                touch $out
-              '';
-
-          river-session =
-            pkgs.runCommand "neodots-river-session"
-              {
-                nativeBuildInputs = [
-                  pkgs.python3
-                  pkgs.bash
-                ];
-              }
-              ''
-                mkdir -p modules/desktop/river tests
-                cp ${./modules/desktop/river/session.sh} modules/desktop/river/session.sh
-                cp ${./modules/desktop/river/session-guard.py} modules/desktop/river/session-guard.py
-                cp ${./tests/river-session.py} tests/river-session.py
-                python3 tests/river-session.py
-                touch $out
-              '';
-
-          river-quickshell =
-            pkgs.runCommand "neodots-river-quickshell"
-              {
-                nativeBuildInputs = [
-                  pkgs.python3
-                  pkgs.quickshell
-                ];
-              }
-              ''
-                python3 ${./tests/river-quickshell.py} ${pkgs.quickshell}/bin/qs
                 touch $out
               '';
 
@@ -447,10 +409,6 @@
               pkgs.runCommand "neodots-config-invariants" { } "touch $out"
             else
               throw result.failureMessage;
-
-          river-vm = import ./tests/river-vm.nix {
-            inherit pkgs home-manager;
-          };
 
           security-persistence-vm = import ./tests/security-persistence-vm.nix {
             inherit

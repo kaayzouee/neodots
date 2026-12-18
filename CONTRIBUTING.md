@@ -62,7 +62,7 @@ Use a short, descriptive branch name. Recommended prefixes are:
 
 Example:
 
-`feat/river-session-controls`
+`feat/gnome-session-controls`
 
 Do not work directly on `main` for normal contribution work.
 
@@ -74,7 +74,7 @@ Use the Conventional Commits style:
 
 Examples:
 
-- `feat(river): add session controls`
+- `feat(gnome): add session controls`
 - `fix(modules): correct wallpaper persistence path`
 - `docs(readme): update installation instructions`
 - `ci(actions): add flake validation`

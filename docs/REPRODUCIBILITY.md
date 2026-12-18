@@ -30,7 +30,7 @@ none of the external-state or runtime properties below.
 
 | Boundary | Examples | What must survive or be supplied |
 | --- | --- | --- |
-| Declaratively reconstructible from the reviewed checkout and locked inputs | NixOS modules, GNOME/River session declarations, Home Manager configuration, custom package source hashes, five development shells/templates, immutable Quickshell deployment | The checkout and `flake.lock`, available pinned sources/binary caches, appropriate machine hardware module; only checks actually run are verified |
+| Declaratively reconstructible from the reviewed checkout and locked inputs | NixOS modules, GNOME session declarations, Home Manager configuration, custom package source hashes, five development shells/templates | The checkout and `flake.lock`, available pinned sources/binary caches, appropriate machine hardware module; only checks actually run are verified |
 | Requires external credentials | Personal SOPS Git/SMTP configuration, account logins, GPG signing, GitHub/DSH authorization | Independently backed-up authorized age identity or recovery recipient; separate password, signing-key and provider recovery. Never commit or inject plaintext into Nix |
 | Requires mutable application state | Waterfox browser profiles, VS Code workspace state, DSH OAuth/profile, libvirt images, wallpapers and personal files | Protected backups with tested restores, independent of the flake |
 | Not fully reproducible | DSH plugin installation into a mutable pnpm profile and its future transitive resolution, project-specific Python/pip/cargo dependency resolution without a project lock, external service state | Review/lock each closure separately if exact replay matters; an exact direct plugin version is not a complete lock |
@@ -60,7 +60,7 @@ project with a generated clangd compilation database. Other shells are evaluated
 not proven against every editor/project. A generic Python shell does **not** pin
 pip packages inside a project's venv. See [toolchain details](REPRODUCIBLE-TOOLCHAINS.md).
 
-Custom River, KWM, Lotus and shg recipes pin fetched source/dependency hashes;
+Custom Lotus and shg recipes pin fetched source/dependency hashes;
 this checks fetched bytes, not upstream trust or future availability. Desktop
 package evaluation does not prove a physical GPU, GDM login or all input devices
 work. `nix develop` and `direnv allow` can run reviewed project code; neither is a
@@ -102,14 +102,14 @@ nix eval --raw .#nixosConfigurations.ci.config.system.build.toplevel.drvPath
 nix build .#nixosConfigurations.ci.config.system.build.toplevel --no-link
 nix build .#checks.x86_64-linux.sops-recovery .#checks.x86_64-linux.config-invariants --no-link
 # Only when /dev/kvm is readable and writable:
-nix build .#checks.x86_64-linux.security-persistence-vm .#checks.x86_64-linux.river-vm --no-link
+nix build .#checks.x86_64-linux.security-persistence-vm .#checks.x86_64-linux.gnome-wayland-vm --no-link
 ```
 
 The CI host uses synthetic hardware and disables personal credentials; builds
 must never be installed. Disposable SOPS tests create independent age identities
 and do not touch the owner's secrets. The security VM tests persistent key mounts,
 synthetic decryption, missing/restored keys and reboot but **does not reset root or
-format a real disk**. River/GNOME VMs require KVM to test graphical startup; a
+format a real disk**. The GNOME VM requires KVM to test graphical startup; a
 runner without KVM skips that coverage, it does not pass it. Live disk geometry,
 VPN DNS, firmware, real restore media, and full application-state recovery remain
 unverified and require the owner to test against their own backups.

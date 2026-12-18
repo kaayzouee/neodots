@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# Neodots - User accounts: primary user, river user and the ephemeral
+# Neodots - User accounts: primary user and the ephemeral
 #          passwordless guest.
 #
 # Copyright (C) 2026 kaayzouee

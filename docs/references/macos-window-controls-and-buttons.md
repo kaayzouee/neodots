@@ -44,17 +44,17 @@ The controls belong together at the leading edge of a window's title-bar area:
 
 1. **Red — Close.** Request that the focused window close. Closing a window is not the same as explicitly quitting the application.
 2. **Yellow — Minimize.** Temporarily remove the window from the visible workspace without closing it; retain a way to bring it back, such as activating its Dock entry.
-3. **Green — Zoom/full screen.** On macOS, this is the zoom/full-screen control and exposes the system's window-arrangement behavior. For Neodots on River/KWM, the green control is adapted to toggle the KWM maximize state rather than claim to implement Apple's full-screen menu.
+3. **Green — Zoom/full screen.** On macOS, this is the zoom/full-screen control and exposes the system's window-arrangement behavior.
 
 The NameThatUI reference calls out the standard close, minimize, and zoom controls and notes that their glyphs appear when the pointer hovers over the group. The Neodots treatment follows that cue with compact red/yellow/green circles, small hover glyphs, and larger invisible click targets.
 
-## Neodots implementation contract
+## Waterfox implementation
 
-- Waterfox's controls live in the browser's own title/tab bar. The shell no longer draws a second set of traffic lights in the global Quickshell bar.
+- Waterfox's controls live in the browser's own title/tab bar.
 - The CSS changes the appearance and placement of Waterfox's existing titlebar buttons; it does not replace their built-in commands.
 - Red keeps Waterfox's native close-window command.
-- Yellow uses Waterfox's native minimize request. KWM records minimized state and the original tag on each window, moves it to a reserved, normally invisible tag, then focuses another visible window. Clicking a running Dock icon sends that app's ID to KWM; KWM toggles the matching window directly between minimized and visible without requiring it to be keyboard-focused first. This supports clicking an inactive-but-visible app to minimize it and clicking its icon again to restore it, independent of the minimize order of other apps.
-- Green keeps Waterfox's native maximize/restore command, which KWM already handles.
+- Yellow keeps Waterfox's native minimize command.
+- Green keeps Waterfox's native maximize/restore command.
 - The buttons use Waterfox's actual `.titlebar-buttonbox-container` and `.titlebar-buttonbox` classes, moved to the leading edge of the tab bar; the native maximize/restore nodes are shown mutually exclusively based on window state, and tabs fill the remaining space. Glyphs appear on hover or keyboard focus, presses give immediate feedback, and motion is disabled when reduced motion is requested.
 - Home Manager merges the managed CSS block into existing Waterfox profiles without deleting unrelated custom CSS. New profiles created after a rebuild need the activation to run again.
 - This implementation is specifically for Waterfox's Mozilla-style chrome. Other applications need their own native titlebar integration; a generic shell overlay is not a substitute for per-window controls.

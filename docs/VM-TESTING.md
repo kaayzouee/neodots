@@ -34,8 +34,7 @@ nixos-rebuild build-vm --flake .#<hostname>
 to the generated VM:
 
 - SOPS/personal config, `/persist` and Btrfs requirements are switched off.
-- The primary user and the configured River user (if enabled) get the initial
-  password `neodots`. These passwords are for disposable VMs only.
+- The primary user gets the initial password `neodots` in the disposable VM only.
 - 4 GiB RAM, 4 cores, 20 GiB disk.
 
 KVM acceleration is used automatically when `/dev/kvm` exists. Inside VMware
@@ -64,9 +63,8 @@ persistence.enable = false;
 btrfs.enable = false;      # unless the VM has a declared Btrfs root
 ```
 
-This installs open-vm-tools (or the QEMU guest agent and SPICE agent), sets
-`WLR_NO_HARDWARE_CURSORS=1` and `WLR_RENDERER_ALLOW_SOFTWARE=1` for River, and
-skips the ASUS-only kernel module.
+This installs open-vm-tools (or the QEMU guest agent and SPICE agent) and skips
+the ASUS-only kernel module.
 
 ## Checks that run without a VM
 
@@ -106,7 +104,6 @@ With readable and writable /dev/kvm, run the disposable integration tests:
 ```sh
 nix build --no-link \
   .#checks.x86_64-linux.gnome-wayland-vm \
-  .#checks.x86_64-linux.river-vm \
   .#checks.x86_64-linux.security-persistence-vm
 ```
 
@@ -120,6 +117,6 @@ or production recovery behavior.
 ## Remaining manual verification
 
 VMware graphics and the installed-guest experience still need validation on
-the target hypervisor. If River shows a black screen, review logs, verify 3D
-acceleration and test software-rendering settings in a disposable VM. Do not
+the target hypervisor. If the GNOME session shows a black screen, review GDM logs and verify 3D
+acceleration in a disposable VM. Do not
 treat a graphics workaround as verified merely because the flake evaluates.

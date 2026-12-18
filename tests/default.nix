@@ -27,8 +27,6 @@ let
 
   users = cfg.users.users;
   username = cfg.neodots.username;
-  riverUser = cfg.neodots.desktop.river.user;
-  riverHome = cfg.home-manager.users.${riverUser};
 
   normalUsers = lib.filterAttrs (_: u: u.isNormalUser) users;
 
@@ -50,10 +48,6 @@ let
   hmHome = name: cfg.home-manager.users.${name}.home.homeDirectory;
 
   resolvConf = cfg.environment.etc."resolv.conf".text or "";
-
-  providesSession =
-    name:
-    lib.any (p: lib.elem name (p.providedSessions or [ ])) cfg.services.displayManager.sessionPackages;
 
   # A test that throws (missing option, failed assertion) counts as failed
   # and is reported by name instead of aborting the whole evaluation.
@@ -149,116 +143,18 @@ let
       ok = hmHome "guest" == users.guest.home;
     }
     {
-      name = "primary user cannot be named guest or river";
-      ok = username != "guest" && username != "river";
+      name = "primary user cannot be named guest";
+      ok = username != "guest";
     }
 
-    # -- river user ------------------------------------------------------
     {
-      name = "river has no declared password";
-      ok = users.${riverUser}.hashedPassword == null && users.${riverUser}.password == null;
-    }
-    {
-      name = "river Home Manager home matches the system user's home";
-      ok = hmHome riverUser == users.${riverUser}.home;
-    }
-    {
-      name = "river session is registered with the display manager";
-      ok = providesSession "river";
-    }
-    {
-      name = "production Quickshell deploys immutable sources without a live checkout watcher";
-      ok =
-        riverHome.neodots.quickshell.developmentSource == null
-        && riverHome.xdg.configFile."quickshell/neodots".source != null
-        && !(riverHome.systemd.user.services ? neodots-quickshell-watch);
-    }
-    {
-      name = "Quickshell is supervised and bound to the River session";
-      ok =
-        riverHome.systemd.user.services.neodots-quickshell.Service.Restart == "on-failure"
-        && lib.elem "neodots-river-session.target" riverHome.systemd.user.services.neodots-quickshell.Unit.PartOf
-        && lib.elem "graphical-session.target" riverHome.systemd.user.targets.neodots-river-session.Unit.PartOf;
-    }
-    {
-      name = "primary and River retain intentional administrative capabilities by default";
-      ok =
-        lib.all
-          (
-            name:
-            lib.all (g: lib.elem g users.${name}.extraGroups) [
-              "wheel"
-              "networkmanager"
-              "libvirtd"
-              "uinput"
-            ]
-          )
-          [
-            username
-            riverUser
-          ];
-    }
-    {
-      name = "River capabilities can be independently disabled without affecting the primary";
-      ok =
-        let
-          restricted = base.extendModules {
-            modules = [
-              {
-                neodots.desktop.river.permissions = {
-                  admin = false;
-                  virtualization = false;
-                  input = false;
-                  networkManagement = false;
-                };
-              }
-            ];
-          };
-        in
-        restricted.config.users.users.${riverUser}.extraGroups == [ ]
-        && restricted.config.users.users.${username}.extraGroups == users.${username}.extraGroups;
-    }
-    {
-      name = "River account can be renamed consistently across NixOS and Home Manager";
-      ok =
-        let
-          renamed = base.extendModules { modules = [ { neodots.desktop.river.user = "desktop-test"; } ]; };
-        in
-        renamed.config.users.users.desktop-test.home == "/home/desktop-test"
-        && renamed.config.home-manager.users.desktop-test.home.username == "desktop-test"
-        && !(renamed.config.users.users ? river);
-    }
-    {
-      name = "disabling River removes its account and Home Manager profile, not GNOME";
-      ok =
-        let
-          disabled = base.extendModules { modules = [ { neodots.desktop.river.enable = false; } ]; };
-        in
-        !(disabled.config.users.users ? ${riverUser})
-        && !(disabled.config.home-manager.users ? ${riverUser})
-        && disabled.config.services.desktopManager.gnome.enable;
-    }
-    {
-      name = "invalid Quickshell development paths are rejected";
-      ok =
-        let
-          invalid = base.extendModules {
-            modules = [
-              {
-                home-manager.users.${riverUser}.neodots.quickshell.developmentSource = "relative/path";
-              }
-            ];
-          };
-        in
-        lib.any (
-          a: !a.assertion && lib.hasInfix "developmentSource" a.message
-        ) invalid.config.home-manager.users.${riverUser}.assertions;
-    }
-    {
-      name = "swaylock has password-authentication PAM integration";
-      ok =
-        cfg.security.pam.services ? swaylock
-        && lib.hasInfix "pam_unix.so" cfg.security.pam.services.swaylock.text;
+      name = "primary account retains intentional administrative capabilities";
+      ok = lib.all (g: lib.elem g users.${username}.extraGroups) [
+        "wheel"
+        "networkmanager"
+        "libvirtd"
+        "uinput"
+      ];
     }
 
     # -- GNOME / Wayland --------------------------------------------------
@@ -277,8 +173,7 @@ let
       name = "Fish man-page completion generation is disabled for Fish 4.8+ compatibility";
       ok =
         cfg.programs.fish.generateCompletions == false
-        && cfg.home-manager.users.${username}.programs.fish.generateCompletions == false
-        && cfg.home-manager.users.${riverUser}.programs.fish.generateCompletions == false;
+        && cfg.home-manager.users.${username}.programs.fish.generateCompletions == false;
     }
     {
       name = "XFCE and LightDM are not enabled";
@@ -418,14 +313,9 @@ let
         ) != [ ];
     }
     {
-      name = "only the primary and configured River accounts receive privileged memberships";
+      name = "only the primary account receives privileged memberships";
       ok = lib.all (
-        name:
-        lib.elem name [
-          username
-          riverUser
-        ]
-        || lib.intersectLists privilegedGroups normalUsers.${name}.extraGroups == [ ]
+        name: name == username || lib.intersectLists privilegedGroups normalUsers.${name}.extraGroups == [ ]
       ) (lib.attrNames normalUsers);
     }
 
@@ -455,7 +345,7 @@ let
     }
     {
       name = "normal host has no VM-only initial passwords";
-      ok = users.${username}.initialPassword == null && users.${riverUser}.initialPassword == null;
+      ok = users.${username}.initialPassword == null;
     }
     {
       name = "firewall is enabled and SSH is not exposed";
@@ -489,10 +379,6 @@ let
       ok =
         (vmGuest.config.neodots.vm.platform != "vmware")
         || vmGuest.config.virtualisation.vmware.guest.enable;
-    }
-    {
-      name = "River gets software-rendering fallbacks inside a VM";
-      ok = vmGuest.config.environment.sessionVariables.WLR_RENDERER_ALLOW_SOFTWARE == "1";
     }
     {
       name = "build-vm variant has no SOPS, persistence or btrfs requirements";

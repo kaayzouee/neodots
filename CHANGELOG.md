@@ -1,7 +1,7 @@
 <!--
 SPDX-License-Identifier: GPL-3.0-only
 
-Neodots - Changelog of the feat/river-wayland audit changes.
+Neodots - Changelog of notable configuration changes.
 
 Copyright (C) 2026 kaayzouee
 Author: https://github.com/kaayzouee
@@ -46,14 +46,15 @@ configuration interface.
 
 ### Removed
 
+- Retire the River/KWM desktop, its Quickshell configuration, and River-only
+  CI. GNOME on Wayland remains the supported desktop.
+
 - Stop installing PDF4QT. No replacement is installed. ([#30])
 - Stop installing qBittorrent and remove its custom package, source pin, and
   scheduled updater. This does not delete existing user data. ([#31])
 
 ### Fixed
 
-- Stop the River session’s Quickshell target when the compositor exits,
-  without making Quickshell responsible for KWM’s lifetime. ([#19])
 - Pin Ponytail 5.6.11 for compatible DeepSeek Harness prereleases. ([#22])
 
 ### Security
@@ -65,7 +66,6 @@ The [earlier River/Wayland audit changelog][audit] is preserved as a historical
 record, not as a release or current setup guide.
 
 [#18]: https://github.com/kaayzouee/neodots/pull/18
-[#19]: https://github.com/kaayzouee/neodots/pull/19
 [#20]: https://github.com/kaayzouee/neodots/pull/20
 [#22]: https://github.com/kaayzouee/neodots/pull/22
 [#27]: https://github.com/kaayzouee/neodots/pull/27

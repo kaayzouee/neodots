@@ -32,6 +32,8 @@ was performed. At the time of the audit, changes remained staged after a
 GPG pinentry timeout; no unsigned commit was forced by that audit. This report
 is now tracked on main, so the recorded staging/signing status and test ledger
 are historical evidence, not claims about the current branch or CI results.
+See the [complete archived report](https://github.com/kaayzouee/neodots/blob/8cca6aedf85dc546740c063eb2ea6749199e4dd6/docs/audits/FINAL-REPORT.md)
+for the retired desktop’s verification record.
 
 ## 1. Baseline and confirmed problems
 
@@ -39,13 +41,12 @@ Before changes, flake show/check/no-build, the real-host derivation, a cached
 full system build, formatting, cached Wayland smoke and GNOME VM outputs passed.
 The license script failed 21 existing checks; the Wayland migration shell test
 passed. Cached VM outputs are not fresh boot evidence. The baseline had no
-isolated age-key/reinstall or River graphical integration tests.
+isolated age-key or reinstall integration tests.
 
 | Finding | Baseline evidence | Consequence |
 | --- | --- | --- |
 | Hardware fixture confused with production hardware | Tracked root scan ignored by `.gitignore`, imported unconditionally; CI overwrote it with temporary vda fixture | Another machine could reuse wrong disk identifiers or a CI build silently depend on a checkout mutation |
 | SOPS key not protected by optional persistence | Home Manager loaded `~/.config/sops/age/keys.txt`; persistence retained unrelated `/var/lib/sops-nix` | Formatting the only authorized key could make ciphertext unrecoverable |
-| River watcher followed a different source than Quickshell | Watched `/home/river/neodots`; launched the Home Manager-managed immutable tree | Live edits restarted the wrong snapshot; checkout location was hard-coded |
 | Static public DNS claimed to be encrypted | Stubby and resolved disabled; resolv.conf pointed to public resolvers | Incorrect privacy claim; no resolver-policy change without VPN/connectivity tests |
 | Guest state reused between logins | Passwordless guest reset only at boot | Local privacy policy needs owner review, not silent account or auth changes |
 | Mutable DSH plugin closure | Direct package pins installed into user pnpm state | Pinned first-level versions do not prove a fixed transitive closure or safe plugin behavior |
@@ -75,14 +76,6 @@ key custody were **not inspected**.
   template output, file modes and recipient rotation. The disposable
   `tests/security-persistence-vm.nix` exercises mounted key persistence,
   synthetic SOPS, guest isolation/PAM and reboot without resetting real root.
-- **River:** `modules/desktop/river/{default,home,quickshell}.nix` and
-  `session.sh` own account capabilities, session wiring and one supervised
-  Quickshell source/lifecycle. `hosts/nixos/river-home.nix` keeps the user
-  application preferences. Existing `wheel`, `networkmanager`, `libvirtd` and
-  `uinput` defaults are preserved; toggles permit deliberate owner decisions.
-  Production loads the Home Manager snapshot; development live source is
-  explicitly opted into. Synthetic script/QML checks and a disposable River VM
-  cover actual startup, mapped clients, restart and session teardown.
 - **Toolchains/supply chain:** Existing language shells and package source hashes
   remain. Templates accept `NEODOTS_FLAKE` rather than requiring the author's
   checkout; the C++ check compiles and runs a project. DSH installer fixtures
@@ -93,7 +86,7 @@ key custody were **not inspected**.
   pins, fixture ownership and accidentally tracked private-key artifacts without
   printing values; the script is not a comprehensive secret scanner. Updated
   workflows preserve formatter/evaluation/system-build/Wayland/GNOME coverage and
-  add focused recovery/security/River checks, skipping KVM explicitly when it is
+  add focused recovery and security checks, skipping KVM explicitly when it is
   unavailable. README and installer-plan references now say cancelled; new
   architecture, security, recovery and reproducibility documents replace promises
   with verification boundaries. No installer, root-reset service or policy-driven
@@ -113,8 +106,8 @@ VM derivation realization means the disposable test driver ran for that input.
 | `nix fmt -- --ci .` | Initial run found and formatted eight Nix files; rerun PASS (54 files, zero changes). | Formatting check only. |
 | Host and synthetic CI system builds | PASS: both full toplevel closures built after changes. | No live activation; CI fixture must never be installed. |
 | Python license/policy and Wayland migration shell checks | PASS: license 145 tracked files, zero problems; policy, script and `git diff --check` pass. | Static source checks, no live login test. |
-| Synthetic SOPS, DSH installer, River script/QML, toolchain and config-invariant Nix checks | PASS: focused derivations and independently run Python fixtures; repository-policy build includes actionlint/shellcheck. | Generated credentials only; package evaluation is not desktop boot. |
-| Wayland client smoke, GNOME VM and River VM | PASS builds: Wayland and GNOME outputs already cached; River VM freshly executed in prior audit work (26.61 seconds), not re-run in the final build. | KVM available; cached GNOME output is not a new boot. |
+| Synthetic SOPS, DSH installer, toolchain and config-invariant Nix checks | PASS: focused derivations and independently run Python fixtures; repository-policy build includes actionlint/shellcheck. | Generated credentials only; package evaluation is not desktop boot. |
+| Wayland client smoke and GNOME VM | PASS builds, using cached outputs. | Cached GNOME output is not a new boot. |
 | Security/persistence VM | PASS: newly realized disposable NixOS test derivation, exit 0 | Tests synthetic guest/PAM, SOPS guard/decryption and key persistence across reboot, not a real root reset or machine restore. |
 | Live disk/firmware, DNS/VPN, production key restore, real GDM login | NOT TESTED | Require controlled owner testing/authorization. |
 
@@ -134,12 +127,8 @@ firewall and secret-configuration regressions; neither static assertions nor
 AppArmor being enabled prove all services are isolated.
 
 GNOME/GDM and native Wayland remain enabled; no XWayland support was added.
-River's administrative, virtualization, input and network-management privileges
-remain intentional defaults, with a new explicit choice to disable each.
-Quickshell production loads declared configuration while opt-in development
-loads live files; River 0.4, KWM and the 1.5 output scaling remain. Home Manager
-primary, River and guest profiles, the custom packages, and the five language
-shells/templates remain in the flake. Only disposable VM and offscreen runs can
+The primary and guest Home Manager profiles and the five language shells and
+templates remain in the flake. Only disposable VM and offscreen runs can
 establish runtime graphical behavior; physical GPU and user-input paths are not
 certified by them.
 
@@ -172,9 +161,9 @@ to a permanently lost key.
    applying network changes.
 6. **Medium: mutable/runtime state:** test restoration of Waterfox profiles,
    developer/DSH data, complete persistence root-reset topology and actual
-   physical GDM/River/hardware input. A VM reboot alone is not disaster recovery.
-7. **Medium: privilege reduction and software supply chain:** River and the
-   primary account are intentionally administrators; any capability removal,
+   physical GDM/hardware input. A VM reboot alone is not disaster recovery.
+7. **Medium: privilege reduction and software supply chain:** the primary
+   account is intentionally an administrator; any capability removal,
    profile sandboxing or complete plugin dependency lock requires explicit
    compatibility review, not speculative hardening.
 

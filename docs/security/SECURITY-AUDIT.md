@@ -21,6 +21,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 
 # Security audit and threat model
 
+The [complete archived audit](https://github.com/kaayzouee/neodots/blob/8cca6aedf85dc546740c063eb2ea6749199e4dd6/docs/security/SECURITY-AUDIT.md)
+retains the retired desktop’s dated evidence.
+
 Audit date: **2026-11-03 UTC**. Baseline: `5ff22d9ed93a3ff7220267a9ca9817294f985a96`.
 This is a source/configuration audit plus explicitly identified disposable tests,
 not a penetration test or an attestation of the running machine. The baseline
@@ -45,21 +48,19 @@ privilege is not itself a vulnerability.
   Git/SMTP/account credentials, and the ability to decrypt existing ciphertext.
 - **Machine authority:** root, administrator authentication, boot/EFI state,
   generated hardware configuration, persistent filesystems and restore media.
-- **User data:** primary/River home contents, browser sessions, DSH OAuth/profile
+- **User data:** primary home contents, browser sessions, DSH OAuth/profile
   state, guest-session files, clipboard/input, VM images and local logs.
 - **Build authority:** reviewed Git history, the committed input lock, upstream
   Nix/npm/Git sources, binary-cache trust, CI workflows and project-local code.
-- Primary and River are separate UIDs with 0700 homes, but both have administrative
-  or device-management capabilities by default. They are not adversarial security
-  compartments. Guest has no extra groups; a compromised same-UID process can
-  still access that user's unlocked runtime secrets.
+- The primary user's home is mode 0700 and the guest has no extra groups.
+  A compromised same-UID process can still access that user's unlocked
+  runtime secrets.
 - Nix store immutability/content hashes protect reconstruction and fetched bytes;
   they do not prove upstream code is benign. Decrypted personal values must never
   be evaluated into store artifacts. Plugins, editor extensions and authorized
   project tooling execute with meaningful user authority after installation.
 
-Account evidence: [users:26–72](../../modules/system/users.nix#L26-L72),
-[River permissions:43–92](../../modules/desktop/river/default.nix#L43-L92).
+Account evidence: [users:26–72](../../modules/system/users.nix#L26-L72).
 Runtime placeholder boundary: [personal Git:28–54](../../modules/personal/git.nix#L28-L54).
 
 ## Threat scenarios
@@ -68,9 +69,9 @@ Runtime placeholder boundary: [personal Git:28–54](../../modules/personal/git.
 | --- | --- | --- |
 | Remote unauthenticated network peer | Firewall is enabled; no remote-service exposure inventory or port scan was performed. Package installation does not prove a service is listening. | Review enabled/listening services on the actual deployment before claiming an exposed or closed port. |
 | Hostile LAN, Wi-Fi, DNS or VPN environment | Static public DNS is configured; an on-path actor can observe/tamper with ordinary resolver traffic absent another transport protection. | DNS encryption, split-DNS and VPN leak policy need owner choice and network tests (SEC-05). |
-| Casual person at local login screen | Passwordless guest and GDM null-password support are intentional; primary/River do not receive declared normal-host passwords. | Validate local-console/PAM behavior; do not equate an empty guest password with root access (SEC-04). |
+| Casual person at local login screen | Passwordless guest and GDM null-password support are intentional; the primary user does not receive declared normal-host passwords. | Validate local-console/PAM behavior; do not equate an empty guest password with root access (SEC-04). |
 | Next person using guest before reboot | Same guest UID can encounter previous browser/session/filesystem state; reset is boot-time only. | Logout cleanup policy and session-concurrency behavior remain owner decisions (SEC-04). |
-| Malicious primary or River administrator | Wheel, libvirt, NetworkManager and uinput are trusted capabilities; sudo requires authentication. | A 0700 home is not protection against an administrator who obtains root (SEC-06). |
+| Malicious administrator | Wheel, libvirt, NetworkManager and uinput are trusted capabilities; sudo requires authentication. | A 0700 home is not protection against an administrator who obtains root (SEC-06). |
 | Compromised browser, editor, IME or same-UID plugin | User-process access can expose runtime credentials or inject input; AppArmor enabled globally does not establish a profile for each application. | Minimize authorization and untrusted code; no universal application sandbox is demonstrated (SEC-06/08/09). |
 | Prompt injection / untrusted repository or project | LLM tools, plugins, `.envrc`, build hooks and editor tasks can invoke code with the authorized account's permissions. | Review source before authorizing it; a lock or `direnv allow` is not a sandbox (SEC-08). |
 | Compromised dependency publisher, registry, Git remote or CI action | Hash-pinned Nix inputs/action commits narrow substitution; mutable plugin transitive resolution remains outside the fixed closure. | Runtime behavior, malicious new releases and actual installed peer versions are not proven by advisory checks (SEC-07/08). |
@@ -188,16 +189,14 @@ the header's DNS-over-TLS description is therefore inaccurate.
 
 **Medium under same-account compromise; intentional defaults, not isolation.**
 Evidence: [primary groups/sudo](../../modules/system/users.nix#L26-L72),
-[River permission options](../../modules/desktop/river/default.nix#L43-L92),
 [QEMU/AppArmor](../../modules/system/virtualization.nix#L21-L36), and
 [Lotus integration](../../modules/hardware/fcitx5-lotus.nix#L97-L107).
 
 - Assumption: attacker compromises a privileged user's process or an authorized
   device/input component. uinput grants input injection; libvirt management must
   not be treated as ordinary unprivileged application access.
-- Implemented River refactor exposes explicit permission switches while
-  preserving all existing defaults. Dropping capabilities requires owner choice;
-  removing input/VM/network permissions can break real workflows.
+- Removing input, VM or network permissions can break real workflows and
+  requires owner choice.
 - Positive controls: separate UIDs, 0700 homes, wheel-only password-authenticated
   sudo, QEMU non-root/seccomp and enabled AppArmor.
 - Tests/status: group invariants are evaluation checks; actual polkit, IME ACLs,
@@ -230,8 +229,7 @@ Evidence: [DSH installer](../../modules/programs/deepseek-harness.nix#L20-L70),
   comparison and abbreviated Git identity; source commit verified against the
   public repository. Exact npm pins and Git commit checks remain, install scripts
   remain disabled and incompatible Java LSP remains quarantined.
-- CI actions now use commit IDs. Quickshell tooling uses the flake's temporary
-  input registry rather than the runner's moving nixpkgs registry.
+- CI actions now use commit IDs.
 - Exploit assumption: compromised source/dependency, unsafe version review or
   mutable dependency graph drift. Hashes detect changed fetched bytes; they do
   not establish benign code or prevent exfiltration by later plugin execution.
@@ -292,32 +290,6 @@ central project tooling; neither dependency pins nor direnv approval isolate cod
 - Residual: separate Unix users or a deliberately configured sandbox are required
   where an adversarial workload must not share the administrator's data authority.
 
-### SEC-10 — Desktop lifecycle/source mismatch fixed and tested in a disposable VM
-
-**Medium availability/configuration risk in baseline; implemented and VM-verified.**
-The baseline watched a live checkout while launching an immutable deployment.
-Current [Quickshell source selection/service](../../modules/desktop/river/quickshell.nix#L27-L85)
-uses a single selected source, supervised service, bounded restarts and an explicit
-optional development path. [Session cleanup](../../modules/desktop/river/session.sh#L33-L55)
-stops the session target on completion, failure or signals.
-
-- Assumption: checkout absence, stale source or session lifecycle failure; not a
-  demonstrated privilege escalation.
-- Compatibility: production source remains Home Manager-managed; live edits are
-  an explicit same-user code-trust choice. Display scale remains 1.5; River 0.4/KWM
-  and native Wayland remain required. No claim of X11-only application support.
-- Verified: native offscreen reload passed in the sandbox. A fresh River VM test
-  passed in 26.61 seconds: River/KWM/full QML plus a mapped foot client, Quickshell
-  SIGKILL recovery without changing compositor/window-manager/client PIDs, teardown
-  with a lingering user manager, and swaylock PAM rejection/acceptance of wrong/
-  correct disposable passwords. The synthetic lifecycle fixture passed after
-  the sandbox interpreter-path fix. None proves complete GDM/physical-device
-  authentication or resistance to every lock-screen bypass.
-- Residual: Quickshell invokes user commands; reviewed positional arguments in
-  [Dock:298–304](../../config/quickshell/neodots/Dock.qml#L298-L304) are not a finding
-  of arbitrary shell interpolation. Compositor/input protocol correctness and
-  full lock-screen bypass resistance need dedicated runtime validation.
-
 ### SEC-11 — Mutable application state is outside declarative recovery
 
 **Low–Medium data-loss consequence; confirmed boundary, no exploit demonstrated.**
@@ -365,14 +337,11 @@ The recovery procedure is owned by [SOPS-RECOVERY.md](SOPS-RECOVERY.md).
 | Baseline full host, Wayland smoke and GNOME VM realizations | PASS **cached/already realized**, per baseline record. | A new boot, new GUI launch or a freshly executed authentication test. |
 | Offline DSH fixture | PASS: fresh install, scoped npm/Git identity, version/name/source mismatch, missing manifest, HOME fallback, idempotence and fail-closed bad installed version. | Actual plugin loading, OAuth, network availability or installed dependency closure. |
 | Owned workflows actionlint / module Nix formatting | PASS; actionlint includes available shellcheck/pyflakes. | GitHub-hosted runner execution or absence of malicious upstream code. |
-| Quickshell input registry identity | PASS: `--inputs-from .` nixpkgs narHash equals the committed lock. | Full graphical Quickshell session success. |
 | Six script-disabled fresh dependency resolutions | PASS in temporary directories; no lifecycle scripts or personal npm config. | Reproducibility of mutable future resolutions. |
 | Expanded production advisory audits | Five PASS; SIWC FAIL as SEC-08. | Installed host version/exploitability or absence of malware. |
 | New SOPS integration + key metadata guard | PASS fresh A–D, G (runtime manifests), H; 0400/0600 accepted, 0644/missing rejected. | Real key custody, production ciphertext recipients, complete store/log scanning or a production restore. |
 | New configuration invariants | PASS after test override-priority correction. | Live hardware layout or actual account passwords. |
-| New DSH/offscreen Quickshell checks | PASS in the Nix sandbox. | Actual OAuth/plugin runtime or a physical display. |
-| New River VM | PASS actual fresh execution, 26.61 seconds; mapped client, Quickshell crash recovery, lingering-manager teardown and swaylock PAM wrong/right passwords. | Full physical-device/GDM/attack-resistant lock-screen certification. |
-| New synthetic lifecycle fixture | PASS after interpreter-path fix; River shell handles startup failure, scaling and signal cleanup. | Real compositor startup is covered separately by the VM. |
+| DSH installer checks | PASS in the Nix sandbox. | Actual OAuth/plugin runtime. |
 | New security/persistence VM | PASS: freshly realized disposable VM test; guest GDM PAM, generated SOPS values, key loss/restore, mount and reboot. | Production persistence/recovery or real GDM login. |
 | Source licensing and migration regression | PASS: 145 tracked files, zero license problems; migration syntax/source checks pass. | License provenance of unreviewed future dependencies or runtime security. |
 | Guest privacy, production persistence reboot, encrypted-disk/Secure Boot recovery | Not exercised on the live deployment. | No live-deployment security claim should be inferred. |
@@ -387,7 +356,7 @@ The recovery procedure is owned by [SOPS-RECOVERY.md](SOPS-RECOVERY.md).
    restrictions and independent unlock-key/recovery-media custody.
 4. **Root/emergency recovery:** choose acceptable boot recovery and administrative
    authentication without silently locking out legitimate repair access.
-5. **Capability reduction:** decide whether River/primary truly need administrator,
+5. **Capability reduction:** decide whether the primary user needs administrator,
    libvirt, input injection and network-management rights; defaults are preserved.
 6. **Real SOPS custody/rotation:** authorize any actual backup recipient enrollment,
    decryption, rotation and restore drill separately. No audit script may infer
