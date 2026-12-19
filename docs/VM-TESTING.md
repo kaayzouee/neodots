@@ -90,7 +90,8 @@ nix flake check --all-systems --no-build --no-write-lock-file
 nix build .#checks.x86_64-linux.config-invariants --no-link
 ```
 
-The [NixOS workflow](../.github/workflows/nixos.yml) builds the synthetic
+Run the [NixOS workflow](../.github/workflows/nixos.yml) manually for the branch
+you want to build. It builds the synthetic
 `nixosConfigurations.ci` system first, then smoke-tests the DSH web profile in
 a separate step. The job has a 45-minute limit. Check which step finished
 before interpreting a timeout or failure: a successful dependency build is
@@ -107,8 +108,8 @@ nix build --no-link \
   .#checks.x86_64-linux.security-persistence-vm
 ```
 
-The [Evaluate workflow](../.github/workflows/evaluate.yml) runs these
-conditionally; a KVM skip is not a pass. The
+The [Evaluate workflow](../.github/workflows/evaluate.yml) selects these
+independently by changed path (all on manual runs or shared changes); a KVM skip is not a pass. The
 [implementation report](audits/FINAL-REPORT.md) records earlier VM results
 and cached versus fresh execution. These tests are separate from
 `nixos-rebuild build-vm` and do not establish VMware graphics, physical GPU,

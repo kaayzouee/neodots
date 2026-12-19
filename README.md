@@ -208,9 +208,12 @@ another checkout or an immutable flake reference before direnv activation.
 A moving local checkout intentionally shares updates across projects; pin a
 project reference for historical replay. Only allow trusted direnv files.
 
-CI retains formatting, full CI-host build, headless Wayland clients
-and conditional GNOME VM checks, and adds security/recovery tests. KVM
-skips are explicit, not passes. DeepSeek Harness CI audits the pinned host
+CI always runs source-policy and formatting checks. The Evaluate workflow runs
+only the integration suites relevant to the change; shared or unknown paths
+run all suites. Use **Actions → NixOS → Run workflow** and select the branch for
+a full synthetic-host build. A KVM skip is not a pass.
+
+DeepSeek Harness CI audits the pinned host
 lockfile and separately audits freshly resolved plugin dependencies. Neither
 check covers installed personal profiles or arbitrary plugin behavior; see
 [DSH supply-chain limits](docs/DEEPSEEK-HARNESS.md).

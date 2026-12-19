@@ -126,7 +126,7 @@ Run the static guard locally with:
 bash tests/check-wayland-migration.sh
 ~~~
 
-The existing workflows also run nix flake check --all-systems --no-build, evaluate the NixOS derivation and build the system. GUI testing still requires a real login or a VM with appropriate graphics/input support.
+For relevant changes, Evaluate runs `nix flake check --all-systems --no-build` and evaluates the NixOS derivation. The full system build is a separate manual NixOS workflow. GUI testing still requires a real login or a VM with appropriate graphics/input support.
 
 ## Automated runtime checks
 
