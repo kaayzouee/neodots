@@ -34,6 +34,9 @@ working desktop or a secure machine. See the
 [security audit](docs/security/SECURITY-AUDIT.md) and
 [verification report](docs/audits/FINAL-REPORT.md).
 
+See [Major Changes](MAJOR_CHANGES.md) for recent changes that affect using,
+rebuilding, or recovering the system.
+
 ## What is configured
 
 - [flake.nix](flake.nix) and [flake.lock](flake.lock) pin Nixpkgs and integration
