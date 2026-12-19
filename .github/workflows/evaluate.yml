@@ -49,43 +49,69 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check source licensing and private-artifact policy
+        run: |
+          python3 tests/license-headers.py
+          python3 tests/repository-policy.py
+          python3 tests/ci-scope.py --self-test
+
+      - name: Select focused checks
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 tests/ci-scope.py "$BASE_SHA" | tee -a "$GITHUB_OUTPUT"
+
       - name: Install Nix
+        if: ${{ steps.scope.outputs.evaluate == 'true' }}
         uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
         with:
           install_url: https://releases.nixos.org/nix/nix-2.34.7/install
 
       - name: Check GNOME/Wayland migration has no X11 leftovers
+        if: ${{ steps.scope.outputs.desktop == 'true' }}
         run: bash tests/check-wayland-migration.sh
 
-      - name: Check source licensing and private-artifact policy
+      - name: Check flake outputs and evaluate the synthetic system
+        if: ${{ steps.scope.outputs.evaluate == 'true' }}
         run: |
-          python3 tests/license-headers.py
-          python3 tests/repository-policy.py
+          nix flake check --all-systems --no-build
+          nix eval --raw .#nixosConfigurations.ci.config.system.build.toplevel.drvPath
 
-      - name: Check flake outputs
-        run: nix flake check --all-systems --no-build
+      - name: Run configuration invariants
+        if: ${{ steps.scope.outputs.evaluate == 'true' }}
+        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.config-invariants
 
-      - name: Evaluate NixOS system derivation
-        run: nix eval --raw .#nixosConfigurations.ci.config.system.build.toplevel.drvPath
+      - name: Run DeepSeek installer regressions
+        if: ${{ steps.scope.outputs.dsh == 'true' }}
+        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.dsh-installer
 
-      - name: Run deterministic security, recovery and desktop regressions
-        run: |
-          nix build --no-link --print-build-logs \
-            .#checks.x86_64-linux.config-invariants \
-            .#checks.x86_64-linux.repository-policy \
-            .#checks.x86_64-linux.sops-recovery \
-            .#checks.x86_64-linux.dsh-installer \
-            .#checks.x86_64-linux.cpp-toolchain
+      - name: Run C++ toolchain regression
+        if: ${{ steps.scope.outputs.toolchain == 'true' }}
+        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.cpp-toolchain
+
+      - name: Run SOPS recovery regressions
+        if: ${{ steps.scope.outputs.recovery == 'true' }}
+        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.sops-recovery
 
       - name: Run GTK, Qt, SDL and Electron Wayland client smoke tests
-        run: nix build .#checks.x86_64-linux.wayland-client-smoke --print-build-logs
+        if: ${{ steps.scope.outputs.desktop == 'true' }}
+        run: nix build --no-link --print-build-logs .#checks.x86_64-linux.wayland-client-smoke
 
-      - name: Run GNOME and security/recovery VMs when KVM is available
+      - name: Run GNOME/Wayland VM when KVM is available
+        if: ${{ steps.scope.outputs.desktop == 'true' }}
         run: |
           if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
-            nix build --no-link --print-build-logs \
-              .#checks.x86_64-linux.gnome-wayland-vm \
-              .#checks.x86_64-linux.security-persistence-vm
+            nix build --no-link --print-build-logs .#checks.x86_64-linux.gnome-wayland-vm
           else
-            echo "::notice::SKIPPED: GNOME and security/persistence QEMU tests require writable /dev/kvm. Deterministic checks and headless Wayland smoke still run; VM coverage is not passed."
+            echo "::notice::SKIPPED: GNOME/Wayland VM requires writable /dev/kvm."
+          fi
+
+      - name: Run security and persistence VM when KVM is available
+        if: ${{ steps.scope.outputs.recovery == 'true' }}
+        run: |
+          if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
+            nix build --no-link --print-build-logs .#checks.x86_64-linux.security-persistence-vm
+          else
+            echo "::notice::SKIPPED: security and persistence VM requires writable /dev/kvm."
           fi
