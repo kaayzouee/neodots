@@ -210,8 +210,9 @@ project reference for historical replay. Only allow trusted direnv files.
 
 CI retains formatting, full CI-host build, headless Wayland clients
 and conditional GNOME VM checks, and adds security/recovery tests. KVM
-skips are explicit, not passes. The DSH advisory audit covers a freshly resolved
-dependency graph, not personal profiles or arbitrary plugin behavior; see
+skips are explicit, not passes. DeepSeek Harness CI audits the pinned host
+lockfile and separately audits freshly resolved plugin dependencies. Neither
+check covers installed personal profiles or arbitrary plugin behavior; see
 [DSH supply-chain limits](docs/DEEPSEEK-HARNESS.md).
 
 ## Limits and next work

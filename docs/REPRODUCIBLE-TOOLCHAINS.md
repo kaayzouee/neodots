@@ -186,7 +186,9 @@ packages = with pkgs; [ nasm yasm binutils gdb ];
 
 `templates/<lang>/.envrc` contains a single line pointing back at the flake. `templates/cpp/.clangd` and `templates/qt/.clangd` point clangd at `build/compile_commands.json`.
 
-The templates are intentionally minimal. Adding more files (a `Makefile`, a stub `CMakeLists.txt`, a `.gitignore`) makes the template opinionated and reduces its applicability. The three-command setup (`nix flake init`, `direnv allow`, `cmake -B build`) is short enough that pre-populated project files are unnecessary.
+The templates configure the toolchain, not the build. They do not add a
+`CMakeLists.txt`, Makefile, or `.gitignore`. With a `CMakeLists.txt` already in
+the project root, run `cmake -S . -B build` after direnv activates the shell.
 
 Usage:
 
