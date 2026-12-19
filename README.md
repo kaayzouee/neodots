@@ -205,7 +205,7 @@ another checkout or an immutable flake reference before direnv activation.
 A moving local checkout intentionally shares updates across projects; pin a
 project reference for historical replay. Only allow trusted direnv files.
 
-CI retains formatting, full CI-host build, QML lint, headless Wayland clients
+CI retains formatting, full CI-host build, headless Wayland clients
 and conditional GNOME VM checks, and adds security/recovery tests. KVM
 skips are explicit, not passes. The DSH advisory audit covers a freshly resolved
 dependency graph, not personal profiles or arbitrary plugin behavior; see
