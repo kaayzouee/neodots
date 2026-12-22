@@ -28,6 +28,12 @@ Prune older entries when they stop being useful. Keep lasting setup and migratio
 instructions in the README or relevant guide. Routine updates stay in Git history;
 no release versions or tags are required.
 
+## 2026-12-22
+
+- Patched DeepSeek Harness dependencies http-cache-semantics 4.3.0 and
+  parse5 8.1.1 for [GHSA-f27v-pv5m-c5g6](https://github.com/advisories/GHSA-f27v-pv5m-c5g6)
+  and [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84).
+
 ## 2026-12-18
 
 - Retired River, KWM, Quickshell, and their dedicated CI checks. GNOME on Wayland

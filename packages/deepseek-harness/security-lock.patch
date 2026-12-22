@@ -1,6 +1,6 @@
 --- a/pnpm-lock.yaml
 +++ b/pnpm-lock.yaml
-@@ -5,6 +5,14 @@
+@@ -5,6 +5,16 @@
    excludeLinksFromLockfile: false
  
  overrides:
@@ -12,10 +12,12 @@
 +  happy-dom@<21.0.4: 21.0.4
 +  ws@>=8.0.0 <8.23.0: 8.23.0
 +  tar@<8.0.2: 8.0.2
++  http-cache-semantics@<4.3.0: 4.3.0
++  parse5@>=7.0.0 <8.1.1: 8.1.1
    extract-zip>yauzl: 3.4.0
    undici@^6: 6.29.1
    undici@^7: 7.30.2
-@@ -322,8 +330,8 @@
+@@ -322,8 +332,8 @@
          specifier: ^5.0.0
          version: 5.0.0
        tar:
@@ -26,7 +28,7 @@
        tsc-compat:
          specifier: link:./scripts/tsc-compat
          version: link:scripts/tsc-compat
-@@ -343,17 +351,17 @@
+@@ -343,17 +353,17 @@
          specifier: npm:typescript@7.1.0-beta
          version: typescript@7.1.0-beta
        vite:
@@ -50,7 +52,7 @@
        zod:
          specifier: 4.6.6
          version: 4.6.6
-@@ -818,8 +826,8 @@
+@@ -818,8 +828,8 @@
          specifier: ^10.0.1
          version: 10.0.1
        ws:
@@ -61,7 +63,7 @@
  
    apps/desktop:
      dependencies:
-@@ -839,8 +847,8 @@
+@@ -839,8 +849,8 @@
          specifier: ^7.8.5
          version: 7.8.5
        ws:
@@ -72,7 +74,7 @@
      devDependencies:
        '@deepseek-ai/dsh-app-boot':
          specifier: workspace:*
-@@ -1072,8 +1080,8 @@
+@@ -1072,8 +1082,8 @@
          specifier: ^8.18.1
          version: 8.18.1
        ws:
@@ -83,7 +85,7 @@
  
    apps/desktop-publisher:
      dependencies:
-@@ -1114,8 +1122,8 @@
+@@ -1114,8 +1124,8 @@
          specifier: ^7.8.5
          version: 7.8.5
        tar:
@@ -94,7 +96,7 @@
        yaml:
          specifier: ^2.9.0
          version: 2.9.0
-@@ -1279,10 +1287,10 @@
+@@ -1279,10 +1289,10 @@
          version: 6.4.3(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.13)(yaml@2.9.0)
        vitest:
          specifier: ^4.1.11
@@ -108,7 +110,7 @@
        zod:
          specifier: 4.6.6
          version: 4.6.6
-@@ -1784,8 +1792,8 @@
+@@ -1784,8 +1794,8 @@
          specifier: link:../../../vendor/schemastery
          version: link:../../../vendor/schemastery
        ws:
@@ -119,7 +121,7 @@
      devDependencies:
        '@deepseek-ai/cordis':
          specifier: workspace:~
-@@ -9666,8 +9674,8 @@
+@@ -9666,8 +9676,8 @@
          specifier: link:../../../vendor/schemastery
          version: link:../../../vendor/schemastery
        '@modelcontextprotocol/server':
@@ -130,7 +132,7 @@
        commander:
          specifier: ^15.0.0
          version: 15.0.0
-@@ -9877,8 +9885,8 @@
+@@ -9877,8 +9887,8 @@
          specifier: ^0.8.3
          version: 0.8.3
        tar:
@@ -141,7 +143,7 @@
        zod:
          specifier: 4.6.6
          version: 4.6.6
-@@ -10129,8 +10137,8 @@
+@@ -10129,8 +10139,8 @@
          specifier: link:../../../vendor/schemastery
          version: link:../../../vendor/schemastery
        tar:
@@ -152,7 +154,7 @@
        yaml:
          specifier: ^2.4.2
          version: 2.9.0
-@@ -14411,8 +14419,8 @@
+@@ -14411,8 +14421,8 @@
          specifier: ^2.2.1
          version: 2.2.1(supports-color@9.4.0)
        ws:
@@ -163,7 +165,7 @@
        yaml:
          specifier: ^2.4.2
          version: 2.9.0
-@@ -14554,8 +14562,8 @@
+@@ -14554,8 +14564,8 @@
          specifier: 8.12.4
          version: 8.12.4
        ws:
@@ -174,7 +176,7 @@
        zod:
          specifier: 4.6.6
          version: 4.6.6
-@@ -15340,13 +15348,13 @@
+@@ -15340,13 +15350,13 @@
          version: link:../../../vendor/schemastery
        '@earendil-works/pi-ai':
          specifier: ^1.10.0
@@ -192,7 +194,7 @@
        undici:
          specifier: 8.12.4
          version: 8.12.4
-@@ -15359,7 +15367,7 @@
+@@ -15359,7 +15369,7 @@
      devDependencies:
        '@botiverse/oar':
          specifier: 0.67.0
@@ -201,7 +203,7 @@
        '@deepseek-ai/cordis':
          specifier: workspace:~
          version: link:../../../vendor/cordis
-@@ -18487,7 +18495,7 @@
+@@ -18487,7 +18497,7 @@
          version: link:../../../vendor/schemastery
        '@earendil-works/pi-ai':
          specifier: ^1.10.0
@@ -210,7 +212,7 @@
      devDependencies:
        '@deepseek-ai/cordis':
          specifier: workspace:~
-@@ -18969,10 +18977,10 @@
+@@ -18969,10 +18979,10 @@
          version: link:../../core/tools
        '@modelcontextprotocol/node':
          specifier: 2.0.0
@@ -224,7 +226,7 @@
        '@modelcontextprotocol/server-everything':
          specifier: ^2026.8.31
          version: 2026.8.31(supports-color@9.4.0)
-@@ -22518,7 +22526,7 @@
+@@ -22518,7 +22528,7 @@
      dependencies:
        '@anthropic-ai/claude-agent-sdk':
          specifier: 0.3.263
@@ -233,7 +235,7 @@
        '@anthropic-ai/sdk':
          specifier: 0.93.0
          version: 0.93.0(zod@4.6.6)
-@@ -22532,8 +22540,8 @@
+@@ -22532,8 +22542,8 @@
          specifier: link:../../../vendor/schemastery
          version: link:../../../vendor/schemastery
        '@modelcontextprotocol/sdk':
@@ -244,7 +246,7 @@
        zod:
          specifier: 4.6.6
          version: 4.6.6
-@@ -23401,7 +23409,7 @@
+@@ -23401,7 +23411,7 @@
          version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.2))(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
        vitest:
          specifier: ^4.1.11
@@ -253,7 +255,7 @@
      devDependencies:
        '@deepseek-ai/cordis':
          specifier: workspace:~
-@@ -23630,7 +23638,7 @@
+@@ -23630,7 +23640,7 @@
          version: 4.3.2
        vitest:
          specifier: ^4.1.11
@@ -262,7 +264,7 @@
        zod:
          specifier: 4.6.6
          version: 4.6.6
-@@ -25038,7 +25046,7 @@
+@@ -25038,7 +25048,7 @@
          version: link:../../schemastery
        '@fuman/node':
          specifier: 0.0.23
@@ -271,7 +273,7 @@
        '@mtcute/core':
          specifier: ^0.32.7
          version: 0.32.8
-@@ -25364,7 +25372,7 @@
+@@ -25364,7 +25374,7 @@
      engines: {node: '>=18.0.0'}
      peerDependencies:
        '@anthropic-ai/sdk': '>=0.93.0'
@@ -280,7 +282,7 @@
        zod: ^4.0.0
  
    '@anthropic-ai/sdk@0.129.0':
-@@ -25884,6 +25892,9 @@
+@@ -25884,6 +25894,9 @@
    '@emnapi/core@1.11.0':
      resolution: {integrity: sha512-l9Oo58x0HOP5znGzVhYW9U3e5wVuA4LAZU2AGezTmkhO1CgQRFDhDg4nneHsu/t3WniXg9QrG2nIXL/ZS8ln8Q==}
  
@@ -290,7 +292,7 @@
    '@emnapi/runtime@1.10.0':
      resolution: {integrity: sha512-ewvYlk86xUoGI0zQRNq/mC+16R1QeDlKQy21Ki3oSYXNgLb45GV1P6A0M+/s6nyCuNDqe5VpaY84BzXGwVbwFA==}
  
-@@ -25893,12 +25904,18 @@
+@@ -25893,12 +25906,18 @@
    '@emnapi/runtime@1.11.3':
      resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
  
@@ -309,7 +311,7 @@
    '@esbuild/aix-ppc64@0.21.5':
      resolution: {integrity: sha512-1SDgH6ZSPTlggy1yI6+Dbkiz8xzpHJEVAlF/AM1tHPLsf5STom9rwtjE4hKAF20FfXXNTFqEYXyJNWh1GiZedQ==}
      engines: {node: '>=12'}
-@@ -26575,7 +26592,7 @@
+@@ -26575,7 +26594,7 @@
    '@fuman/node@0.0.23':
      resolution: {integrity: sha512-rMYtFOZBy9FmrdDosP+n6zTnL7JPIYMYzj5PgsyiYZxltOO0rWj4U2P7qxZUWR2Ogvl6gg7Z2MAK5a245AhBHA==}
      peerDependencies:
@@ -318,7 +320,7 @@
      peerDependenciesMeta:
        ws:
          optional: true
-@@ -26587,7 +26604,7 @@
+@@ -26587,7 +26606,7 @@
      resolution: {integrity: sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg==}
      engines: {node: '>=22.0.0'}
      peerDependencies:
@@ -327,7 +329,7 @@
      peerDependenciesMeta:
        '@modelcontextprotocol/sdk':
          optional: true
-@@ -26789,10 +26806,6 @@
+@@ -26789,10 +26808,6 @@
      cpu: [x64]
      os: [win32]
  
@@ -338,7 +340,7 @@
    '@isaacs/nonrecursive-glob-match@1.1.0':
      resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
  
-@@ -27076,18 +27089,22 @@
+@@ -27076,18 +27091,22 @@
      resolution: {integrity: sha512-iLhmprRmWI8EcosOA3wVvww22z02NkgqhV4fBH6f/odQBsi7xnJc0HGmi21yWO+/iKw2yzqVE127Zhna5/+JXw==}
      engines: {node: '>=20'}
  
@@ -364,7 +366,7 @@
      engines: {node: '>=18'}
      peerDependencies:
        '@cfworker/json-schema': ^4.1.1
-@@ -27098,14 +27115,16 @@
+@@ -27098,14 +27117,16 @@
  
    '@modelcontextprotocol/server-everything@2026.8.31':
      resolution: {integrity: sha512-5U3OZh8Xq0Li4nA26l6uNvV9/1suMDuWSn+NjLZIhzinhMY6N3A4DCrxVecBGPf2PsNFKTEv5krxGPRwzxc7jQ==}
@@ -383,7 +385,7 @@
      engines: {node: '>=20'}
  
    '@mtcute/core@0.32.8':
-@@ -27201,6 +27220,13 @@
+@@ -27201,6 +27222,13 @@
        '@emnapi/core': ^1.7.1
        '@emnapi/runtime': ^1.7.1
  
@@ -397,7 +399,7 @@
    '@noble/hashes@1.4.0':
      resolution: {integrity: sha512-V1JJ1WTRUqHHrOSh597hURcMqVKVGL/ea3kv0gSnEdsEZ0/+VyPghM1lMNGc00z7CIQorSvbKpuJkxvuHbvdbg==}
      engines: {node: '>= 16'}
-@@ -27341,8 +27367,8 @@
+@@ -27341,8 +27369,8 @@
    '@oxc-project/types@0.135.0':
      resolution: {integrity: sha512-wR+xRdFkUBMvcAjBJ2q2kcZM6d+DKu2NgoOyxZgYwZdLhmiv6+rnO8PZ/P68kMiZtIKm+pW7zyEJ4kSOs0vo+Q==}
  
@@ -408,7 +410,7 @@
  
    '@oxc-resolver/binding-android-arm-eabi@11.20.0':
      resolution: {integrity: sha512-IjfWOXRgJFNdORDl+Uf1aibNgZY2guOD3zmOhx1BGVb/MIiqlFTdmjpQNplSN58lhWehnX4UNqC3QwpUo8pjJg==}
-@@ -27676,8 +27702,8 @@
+@@ -27676,8 +27704,8 @@
      resolution: {integrity: sha512-YjkxVSLw5WMZQoARaryRAjcxA+GbBzWMJdwYZX5oLUt9cC/gew9as4Dn7tcLzPp7BPoR221VpTZ+78TRPawnjg==}
      engines: {node: '>= 22'}
  
@@ -419,7 +421,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [arm]
      os: [android]
-@@ -27688,8 +27714,8 @@
+@@ -27688,8 +27716,8 @@
      cpu: [arm64]
      os: [android]
  
@@ -430,7 +432,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [arm64]
      os: [android]
-@@ -27700,8 +27726,8 @@
+@@ -27700,8 +27728,8 @@
      cpu: [arm64]
      os: [darwin]
  
@@ -441,7 +443,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [arm64]
      os: [darwin]
-@@ -27712,8 +27738,8 @@
+@@ -27712,8 +27740,8 @@
      cpu: [x64]
      os: [darwin]
  
@@ -452,7 +454,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [x64]
      os: [darwin]
-@@ -27724,8 +27750,8 @@
+@@ -27724,8 +27752,8 @@
      cpu: [x64]
      os: [freebsd]
  
@@ -463,7 +465,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [x64]
      os: [freebsd]
-@@ -27736,8 +27762,8 @@
+@@ -27736,8 +27764,8 @@
      cpu: [arm]
      os: [linux]
  
@@ -474,7 +476,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [arm]
      os: [linux]
-@@ -27749,8 +27775,8 @@
+@@ -27749,8 +27777,8 @@
      os: [linux]
      libc: [glibc]
  
@@ -485,7 +487,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [arm64]
      os: [linux]
-@@ -27763,8 +27789,8 @@
+@@ -27763,8 +27791,8 @@
      os: [linux]
      libc: [musl]
  
@@ -496,7 +498,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [arm64]
      os: [linux]
-@@ -27777,8 +27803,8 @@
+@@ -27777,8 +27805,8 @@
      os: [linux]
      libc: [glibc]
  
@@ -507,7 +509,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [ppc64]
      os: [linux]
-@@ -27791,8 +27817,8 @@
+@@ -27791,8 +27819,8 @@
      os: [linux]
      libc: [glibc]
  
@@ -518,7 +520,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [s390x]
      os: [linux]
-@@ -27805,8 +27831,8 @@
+@@ -27805,8 +27833,8 @@
      os: [linux]
      libc: [glibc]
  
@@ -529,7 +531,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [x64]
      os: [linux]
-@@ -27819,8 +27845,8 @@
+@@ -27819,8 +27847,8 @@
      os: [linux]
      libc: [musl]
  
@@ -540,7 +542,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [x64]
      os: [linux]
-@@ -27832,8 +27858,8 @@
+@@ -27832,8 +27860,8 @@
      cpu: [arm64]
      os: [openharmony]
  
@@ -551,7 +553,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [arm64]
      os: [openharmony]
-@@ -27843,14 +27869,19 @@
+@@ -27843,14 +27871,19 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [wasm32]
  
@@ -573,7 +575,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [arm64]
      os: [win32]
-@@ -27861,8 +27892,8 @@
+@@ -27861,8 +27894,8 @@
      cpu: [x64]
      os: [win32]
  
@@ -584,7 +586,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      cpu: [x64]
      os: [win32]
-@@ -28254,6 +28285,9 @@
+@@ -28254,6 +28287,9 @@
    '@tybys/wasm-util@0.10.2':
      resolution: {integrity: sha512-RoBvJ2X0wuKlWFIjrwffGw1IqZHKQqzIchKaadZZfnNpsAYp2mM0h36JtPCjNDAHGgYez/15uMBpfGwchhiMgg==}
  
@@ -594,7 +596,7 @@
    '@types/aria-query@5.0.4':
      resolution: {integrity: sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw==}
  
-@@ -28762,7 +28796,7 @@
+@@ -28762,7 +28798,7 @@
      resolution: {integrity: sha512-2XJVD55d1o5AZous5CCGKS74g/riOj9odEt2bQpCVZeblHyHdnMeFl4jl0XjU21stf4mbjUkew2eXQZt65g5CQ==}
      peerDependencies:
        msw: ^2.4.9
@@ -603,7 +605,7 @@
      peerDependenciesMeta:
        msw:
          optional: true
-@@ -29262,8 +29296,8 @@
+@@ -29262,8 +29298,8 @@
    bluebird@3.7.2:
      resolution: {integrity: sha512-XpNj6GDQzdfW+r2Wnn7xiSAd7TM3jzkxGXBGTtWKuSXv1xUV+azxAm8jdWZN06QTQk+2N2XB9jRDkvbmQmcRtg==}
  
@@ -614,7 +616,7 @@
      engines: {node: '>=18'}
  
    boolean@3.2.0:
-@@ -29410,10 +29444,6 @@
+@@ -29410,10 +29446,6 @@
    chownr@1.1.4:
      resolution: {integrity: sha512-jJ0bqzaylmJtVnNgzTeSOs8DPavpbYgEr/b0YL8/2GO3xJEhInFmhKMUnEJQjZumK7KXGFhUy89PrsJWlakBVg==}
  
@@ -625,7 +627,7 @@
    chrome-devtools-frontend@1.0.1638082:
      resolution: {integrity: sha512-KfbM5kZrgseWciU9Y6ic6hDtYWKY7SY6L8jkeq23KF5CgZ1cU7P+janhysDLN+XZr6U4Ro5V+2W7YOHjKW4PAw==}
  
-@@ -29591,10 +29621,6 @@
+@@ -29591,10 +29623,6 @@
    cross-dirname@0.1.0:
      resolution: {integrity: sha512-+R08/oI0nl3vfPcqftZRpytksBXDzOUveBq/NBVx0sUp1axwzPQrKinNx5yd5sxPu8j1wIy8AfnVQ+5eFdha6Q==}
  
@@ -636,7 +638,7 @@
    cross-spawn@7.1.2:
      resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
      engines: {node: '>= 8'}
-@@ -29912,6 +29938,7 @@
+@@ -29912,6 +29940,7 @@
    dts-resolver@3.0.0:
      resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
      engines: {node: ^22.18.0 || >=24.0.0}
@@ -644,7 +646,26 @@
      peerDependencies:
        oxc-resolver: '>=11.0.0'
      peerDependenciesMeta:
-@@ -30447,6 +30474,7 @@
+@@ -29982,16 +30011,12 @@
+   end-of-stream@1.4.5:
+     resolution: {integrity: sha512-ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg==}
+ 
+-  entities@6.0.1:
+-    resolution: {integrity: sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g==}
+-    engines: {node: '>=0.12'}
+-
+   entities@7.0.1:
+     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
+     engines: {node: '>=0.12'}
+ 
+-  entities@8.0.0:
+-    resolution: {integrity: sha512-zwfzJecQ/Uej6tusMqwAqU/6KL2XaB2VZ2Jg54Je6ahNBGNH6Ek6g3jjNCF0fG9EWQKGZNddNjU5F1ZQn/sBnA==}
++  entities@9.0.0:
++    resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
+     engines: {node: '>=20.19.0'}
+ 
+   env-paths@2.2.1:
+@@ -30447,6 +30472,7 @@
    glob@13.0.6:
      resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
      engines: {node: 18 || 20 || >=22}
@@ -652,7 +673,7 @@
  
    glob@7.2.3:
      resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
-@@ -30493,8 +30521,8 @@
+@@ -30493,8 +30519,8 @@
    hachure-fill@0.5.2:
      resolution: {integrity: sha512-3GKBOn+m2LX9iq+JC1064cSFprJY4jL1jCXTcpnfER5HYE2l/4EfWSGzkPa/ZDBmYI0ZOEj5VHV/eKnPGkHuOg==}
  
@@ -663,7 +684,18 @@
      engines: {node: '>=20.0.0'}
  
    has-flag@4.0.0:
-@@ -31478,10 +31506,6 @@
+@@ -30576,8 +30602,8 @@
+   html-void-elements@3.0.0:
+     resolution: {integrity: sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg==}
+ 
+-  http-cache-semantics@4.2.0:
+-    resolution: {integrity: sha512-dTxcvPXqPvXBQpq5dUr6mEMJX4oIEFv6bwom3FDwKRDsuIjjJGANqhBuoAn9c1RQJIdAKav33ED65E2ys+87QQ==}
++  http-cache-semantics@4.3.0:
++    resolution: {integrity: sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==}
+ 
+   http-errors@2.0.1:
+     resolution: {integrity: sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ==}
+@@ -31478,10 +31504,6 @@
    minisearch@7.2.0:
      resolution: {integrity: sha512-dqT2XBYUOZOiC5t2HRnwADjhNS2cecp9u+TJRiJ1Qp/f5qjkeT5APcGPjHw+bz89Ms8Jp+cG4AlE+QZ/QnDglg==}
  
@@ -674,7 +706,7 @@
    mitt@3.0.1:
      resolution: {integrity: sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==}
  
-@@ -31723,7 +31747,7 @@
+@@ -31723,7 +31745,7 @@
        '@smithy/signature-v4': '>=5.4.0 <6'
        google-auth-library: '>=9.15.1 <12'
        undici: 6.29.1
@@ -683,7 +715,21 @@
        zod: ^3.25 || ^4.0
      peerDependenciesMeta:
        '@aws-sdk/credential-provider-node':
-@@ -32071,6 +32095,10 @@
+@@ -31815,11 +31837,8 @@
+     resolution: {integrity: sha512-TXfryirbmq34y8QBwgqCVLi+8oA3oWx2eAnSn62ITyEhEYaWRlVZ2DvMM9eZbMs/RfxPu/PK/aBLyGj4IrqMHw==}
+     engines: {node: '>=18'}
+ 
+-  parse5@7.3.0:
+-    resolution: {integrity: sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==}
+-
+-  parse5@8.0.1:
+-    resolution: {integrity: sha512-z1e/HMG90obSGeidlli3hj7cbocou0/wa5HacvI3ASx34PecNjNQeaHNo5WIZpWofN9kgkqV1q5YvXe3F0FoPw==}
++  parse5@8.1.1:
++    resolution: {integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==}
+ 
+   parseurl@1.3.3:
+     resolution: {integrity: sha512-CiyeOxFT/JZyN5m0z9PfXw4SCBJ6Sygz1Dpl0wqjlhDEGGBP1GnsUVEL0p63hoG1fcj3fHynXi9NYO4nWOL+qQ==}
+@@ -32071,6 +32090,10 @@
      resolution: {integrity: sha512-h6fhOIaRrID2CbEY2fqs+7t+UXZo+MLAnU5gRIq85uFtdiUPCdsApMlHhXogKVM4HM2DVbIjGNTTYH2OcmP1vA==}
      engines: {node: '>=0.6'}
  
@@ -694,7 +740,7 @@
    quansync@1.0.0:
      resolution: {integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==}
  
-@@ -32245,8 +32273,8 @@
+@@ -32245,8 +32268,8 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      hasBin: true
  
@@ -705,7 +751,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      hasBin: true
  
-@@ -32622,9 +32650,9 @@
+@@ -32622,9 +32645,9 @@
    tar-stream@3.2.1:
      resolution: {integrity: sha512-nqsEO8zLZJvrOMdEwkA0QdCLFbetHMn95Zqu4fKwX+hkaTWJPZZOrxx/PwtxoK0MMGQmBQNRW3CPs8IFYQz4cQ==}
  
@@ -718,7 +764,7 @@
  
    teex@1.0.1:
      resolution: {integrity: sha512-eYE6iEI62Ni1H8oIa7KlDU6uQBtqr4Eajni3wX7rpfXD8ysFx8z0+dri+KWEPWpBsxXfxu58x/0jvTVT1ekOSg==}
-@@ -32991,7 +33019,7 @@
+@@ -32991,7 +33014,7 @@
    vite-tsconfig-paths@6.1.1:
      resolution: {integrity: sha512-2cihq7zliibCCZ8P9cKJrQBkfgdvcFkOOc3Y02o3GWUDLgqjWsZudaoiuOwO/gzTzy17cS5F7ZPo4bsnS4DGkg==}
      peerDependencies:
@@ -727,7 +773,7 @@
  
    vite@5.4.21:
      resolution: {integrity: sha512-o5a9xKjbtuhY6Bi5S3+HvbRERmouabWbyUcpXXUA1u+GNUKoROi9byOJ8M0nHbHYHkYICiMlqxkg1KkYmm25Sw==}
-@@ -33064,8 +33092,8 @@
+@@ -33064,8 +33087,8 @@
        yaml:
          optional: true
  
@@ -738,7 +784,7 @@
      engines: {node: ^20.19.0 || >=22.12.0}
      hasBin: true
      peerDependencies:
-@@ -33139,9 +33167,9 @@
+@@ -33139,9 +33162,9 @@
        '@vitest/coverage-istanbul': 4.1.11
        '@vitest/coverage-v8': 4.1.11
        '@vitest/ui': 4.1.11
@@ -750,7 +796,7 @@
      peerDependenciesMeta:
        '@edge-runtime/vm':
          optional: true
-@@ -33276,20 +33304,8 @@
+@@ -33276,20 +33299,8 @@
    wrappy@1.0.2:
      resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
  
@@ -773,7 +819,7 @@
      engines: {node: '>=10.0.0'}
      peerDependencies:
        bufferutil: ^4.0.1
-@@ -33336,10 +33352,6 @@
+@@ -33336,10 +33347,6 @@
    yallist@4.0.0:
      resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
  
@@ -784,7 +830,7 @@
    yaml@2.9.0:
      resolution: {integrity: sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA==}
      engines: {node: '>= 14.6'}
-@@ -33562,10 +33574,10 @@
+@@ -33562,10 +33569,10 @@
    '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.263':
      optional: true
  
@@ -797,7 +843,7 @@
        zod: 4.6.6
      optionalDependencies:
        '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.263
-@@ -33890,12 +33902,12 @@
+@@ -33890,12 +33897,12 @@
  
    '@borewit/text-codec@0.2.3': {}
  
@@ -814,7 +860,7 @@
        undici: 8.12.4
        which: 2.0.2
      transitivePeerDependencies:
-@@ -34293,9 +34305,9 @@
+@@ -34293,9 +34300,9 @@
      transitivePeerDependencies:
        - '@algolia/client-search'
  
@@ -826,7 +872,7 @@
        '@earendil-works/pi-schema': 1.10.0
      transitivePeerDependencies:
        - '@modelcontextprotocol/sdk'
-@@ -34310,18 +34322,18 @@
+@@ -34310,18 +34317,18 @@
        - ws
        - zod
  
@@ -848,7 +894,7 @@
        partial-json: 0.1.7
      transitivePeerDependencies:
        - '@modelcontextprotocol/sdk'
-@@ -34336,18 +34348,18 @@
+@@ -34336,18 +34343,18 @@
        - ws
        - zod
  
@@ -870,7 +916,7 @@
        partial-json: 0.1.7
      transitivePeerDependencies:
        - '@modelcontextprotocol/sdk'
-@@ -34366,10 +34378,10 @@
+@@ -34366,10 +34373,10 @@
      dependencies:
        quickjs-wasi: 3.6.2
  
@@ -884,7 +930,7 @@
        '@earendil-works/pi-codemode': 1.10.0
        '@earendil-works/pi-mcp': 1.10.0
        '@earendil-works/pi-schema': 1.10.0
-@@ -34524,6 +34536,12 @@
+@@ -34524,6 +34531,12 @@
        tslib: 2.8.1
      optional: true
  
@@ -897,7 +943,7 @@
    '@emnapi/runtime@1.10.0':
      dependencies:
        tslib: 2.8.1
-@@ -34539,6 +34557,11 @@
+@@ -34539,6 +34552,11 @@
        tslib: 2.8.1
      optional: true
  
@@ -909,7 +955,7 @@
    '@emnapi/wasi-threads@1.2.1':
      dependencies:
        tslib: 2.8.1
-@@ -34549,6 +34572,11 @@
+@@ -34549,6 +34567,11 @@
        tslib: 2.8.1
      optional: true
  
@@ -921,7 +967,7 @@
    '@esbuild/aix-ppc64@0.21.5':
      optional: true
  
-@@ -34943,24 +34971,24 @@
+@@ -34943,24 +34966,24 @@
        '@fuman/io': 0.0.23
        '@fuman/utils': 0.0.23
  
@@ -951,7 +997,7 @@
      transitivePeerDependencies:
        - bufferutil
        - supports-color
-@@ -35104,10 +35132,6 @@
+@@ -35104,10 +35127,6 @@
    '@img/sharp-win32-x64@0.35.5':
      optional: true
  
@@ -962,7 +1008,7 @@
    '@isaacs/nonrecursive-glob-match@1.1.0': {}
  
    '@joplin/turndown-plugin-gfm@1.0.67': {}
-@@ -35213,7 +35237,7 @@
+@@ -35213,7 +35232,7 @@
    '@lexical/headless@0.49.0(typescript@6.0.3)':
      dependencies:
        '@lexical/internal': 0.49.0(typescript@6.0.3)
@@ -971,7 +1017,7 @@
        lexical: 0.49.0(patch_hash=54c4413db208cf234cb68c6a837f2523d3b319aa17911f1da385af08362e1356)(typescript@6.0.3)
      optionalDependencies:
        typescript: 6.0.3
-@@ -35381,7 +35405,7 @@
+@@ -35381,7 +35400,7 @@
  
    '@malept/cross-spawn-promise@2.0.0':
      dependencies:
@@ -980,7 +1026,7 @@
  
    '@malept/flatpak-bundler@0.4.0(supports-color@9.4.0)':
      dependencies:
-@@ -35414,7 +35438,7 @@
+@@ -35414,7 +35433,7 @@
    '@modelcontextprotocol/client@2.2.0':
      dependencies:
        '@modelcontextprotocol/core': 2.2.0
@@ -989,7 +1035,7 @@
        eventsource: 3.0.7
        eventsource-parser: 3.1.0
        jose: 6.2.3
-@@ -35425,21 +35449,25 @@
+@@ -35425,21 +35444,25 @@
      dependencies:
        zod: 4.6.6
  
@@ -1019,7 +1065,7 @@
        eventsource: 3.0.7
        eventsource-parser: 3.1.0
        express: 5.2.1(supports-color@9.4.0)
-@@ -35456,7 +35484,7 @@
+@@ -35456,7 +35479,7 @@
  
    '@modelcontextprotocol/server-everything@2026.8.31(supports-color@9.4.0)':
      dependencies:
@@ -1028,7 +1074,7 @@
        cors: 2.8.6
        express: 5.2.1(supports-color@9.4.0)
        jszip: 3.10.1
-@@ -35467,7 +35495,7 @@
+@@ -35467,7 +35490,7 @@
  
    '@modelcontextprotocol/server-filesystem@2026.8.31(supports-color@9.4.0)(zod@4.6.6)':
      dependencies:
@@ -1037,7 +1083,7 @@
        diff: 8.0.4
        glob: 13.0.6
        minimatch: 10.2.5
-@@ -35476,9 +35504,9 @@
+@@ -35476,9 +35499,9 @@
        - supports-color
        - zod
  
@@ -1049,7 +1095,7 @@
        zod: 4.6.6
  
    '@mtcute/core@0.32.8':
-@@ -35566,6 +35594,13 @@
+@@ -35566,6 +35589,13 @@
        '@tybys/wasm-util': 0.10.2
      optional: true
  
@@ -1063,7 +1109,7 @@
    '@noble/hashes@1.4.0': {}
  
    '@noble/hashes@1.8.0': {}
-@@ -35684,7 +35719,7 @@
+@@ -35684,7 +35714,7 @@
  
    '@oxc-project/types@0.135.0': {}
  
@@ -1072,7 +1118,7 @@
  
    '@oxc-resolver/binding-android-arm-eabi@11.20.0':
      optional: true
-@@ -35890,79 +35925,79 @@
+@@ -35890,79 +35920,79 @@
  
    '@roberts_lando/vfs@0.3.3': {}
  
@@ -1165,7 +1211,7 @@
      optional: true
  
    '@rolldown/binding-wasm32-wasi@1.1.1':
-@@ -35972,16 +36007,23 @@
+@@ -35972,16 +36002,23 @@
        '@napi-rs/wasm-runtime': 1.1.5(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)
      optional: true
  
@@ -1191,7 +1237,7 @@
      optional: true
  
    '@rolldown/pluginutils@1.0.1': {}
-@@ -36304,6 +36346,11 @@
+@@ -36304,6 +36341,11 @@
        tslib: 2.8.1
      optional: true
  
@@ -1203,7 +1249,16 @@
    '@types/aria-query@5.0.4': {}
  
    '@types/babel__code-frame@7.27.0': {}
-@@ -36766,7 +36813,7 @@
+@@ -36500,7 +36542,7 @@
+     dependencies:
+       '@types/node': 22.20.1
+       '@types/tough-cookie': 4.0.5
+-      parse5: 8.0.1
++      parse5: 8.1.1
+       undici-types: 7.24.6
+ 
+   '@types/jsesc@2.5.1': {}
+@@ -36766,7 +36808,7 @@
        obug: 2.1.3
        std-env: 4.1.0
        tinyrainbow: 3.1.0
@@ -1212,7 +1267,7 @@
  
    '@vitest/expect@4.1.11':
      dependencies:
-@@ -36785,13 +36832,13 @@
+@@ -36785,13 +36827,13 @@
      optionalDependencies:
        vite: 6.4.3(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.13)(yaml@2.9.0)
  
@@ -1228,7 +1283,7 @@
  
    '@vitest/pretty-format@4.1.11':
      dependencies:
-@@ -37033,7 +37080,7 @@
+@@ -37033,7 +37075,7 @@
        resolve: 1.22.12
        resolve.exports: 2.0.3
        stream-meter: 1.0.4
@@ -1237,7 +1292,7 @@
        tinyglobby: 0.2.17
        unzipper: 0.12.5
      transitivePeerDependencies:
-@@ -37179,7 +37226,7 @@
+@@ -37179,7 +37221,7 @@
        proper-lockfile: 4.1.2
        resedit: 1.7.2
        semver: 7.7.4
@@ -1246,7 +1301,7 @@
        temp-file: 3.4.0
        tiny-async-pool: 1.3.0
        unzipper: 0.12.5
-@@ -37345,7 +37392,7 @@
+@@ -37345,7 +37387,7 @@
  
    bluebird@3.7.2: {}
  
@@ -1255,7 +1310,7 @@
      dependencies:
        bytes: 3.1.2
        content-type: 2.1.0
-@@ -37353,7 +37400,7 @@
+@@ -37353,7 +37395,7 @@
        http-errors: 2.0.1
        iconv-lite: 0.7.3
        on-finished: 2.4.1
@@ -1264,7 +1319,7 @@
        raw-body: 3.0.2
        type-is: 2.1.0
      transitivePeerDependencies:
-@@ -37417,7 +37464,7 @@
+@@ -37417,7 +37459,7 @@
        '@types/debug': 4.1.13
        builder-util-runtime: 9.7.0(supports-color@9.4.0)
        chalk: 4.1.2
@@ -1273,7 +1328,25 @@
        debug: 4.4.3(supports-color@9.4.0)
        fs-extra: 10.1.0
        http-proxy-agent: 7.0.2(supports-color@9.4.0)
-@@ -37512,8 +37559,6 @@
+@@ -37453,7 +37495,7 @@
+     dependencies:
+       '@types/http-cache-semantics': 4.2.0
+       get-stream: 9.0.1
+-      http-cache-semantics: 4.2.0
++      http-cache-semantics: 4.3.0
+       keyv: 5.6.0
+       mimic-response: 4.0.0
+       normalize-url: 8.1.1
+@@ -37463,7 +37505,7 @@
+     dependencies:
+       clone-response: 1.0.3
+       get-stream: 5.2.0
+-      http-cache-semantics: 4.2.0
++      http-cache-semantics: 4.3.0
+       keyv: 4.5.4
+       lowercase-keys: 2.0.0
+       normalize-url: 6.1.0
+@@ -37512,8 +37554,6 @@
  
    chownr@1.1.4: {}
  
@@ -1282,7 +1355,7 @@
    chrome-devtools-frontend@1.0.1638082: {}
  
    chrome-devtools-mcp@1.9.0: {}
-@@ -37678,12 +37723,6 @@
+@@ -37678,12 +37718,6 @@
    cross-dirname@0.1.0:
      optional: true
  
@@ -1295,7 +1368,20 @@
    cross-spawn@7.1.2:
      dependencies:
        path-key: 3.1.1
-@@ -38335,7 +38374,7 @@
+@@ -38137,11 +38171,9 @@
+     dependencies:
+       once: 1.4.0
+ 
+-  entities@6.0.1: {}
+-
+   entities@7.0.1: {}
+ 
+-  entities@8.0.0: {}
++  entities@9.0.0: {}
+ 
+   env-paths@2.2.1: {}
+ 
+@@ -38335,7 +38367,7 @@
        '@humanwhocodes/retry': 0.4.3
        '@types/estree': 1.0.9
        ajv: 6.15.0
@@ -1304,7 +1390,7 @@
        debug: 4.4.3(supports-color@9.4.0)
        escape-string-regexp: 4.0.0
        eslint-scope: 9.1.2
-@@ -38450,7 +38489,7 @@
+@@ -38450,7 +38482,7 @@
    express@5.2.1(supports-color@9.4.0):
      dependencies:
        accepts: 2.0.0
@@ -1313,7 +1399,7 @@
        content-disposition: 1.1.0
        content-type: 1.0.5
        cookie: 0.7.2
-@@ -38874,15 +38913,15 @@
+@@ -38874,15 +38906,15 @@
  
    hachure-fill@0.5.2: {}
  
@@ -1332,7 +1418,34 @@
      transitivePeerDependencies:
        - bufferutil
        - utf-8-validate
-@@ -40024,10 +40063,6 @@
+@@ -38928,7 +38960,7 @@
+       hast-util-to-parse5: 8.0.1
+       html-void-elements: 3.0.0
+       mdast-util-to-hast: 13.2.1
+-      parse5: 7.3.0
++      parse5: 8.1.1
+       unist-util-position: 5.0.0
+       unist-util-visit: 5.1.0
+       vfile: 6.0.3
+@@ -39003,7 +39035,7 @@
+ 
+   html-void-elements@3.0.0: {}
+ 
+-  http-cache-semantics@4.2.0: {}
++  http-cache-semantics@4.3.0: {}
+ 
+   http-errors@2.0.1:
+     dependencies:
+@@ -39289,7 +39321,7 @@
+       html-encoding-sniffer: 6.0.0(@noble/hashes@2.4.0)
+       is-potential-custom-element-name: 1.0.1
+       lru-cache: 11.5.1
+-      parse5: 8.0.1
++      parse5: 8.1.1
+       saxes: 6.0.0
+       symbol-tree: 3.2.4
+       tough-cookie: 6.0.1
+@@ -40024,10 +40056,6 @@
  
    minisearch@7.2.0: {}
  
@@ -1343,7 +1456,7 @@
    mitt@3.0.1: {}
  
    mkdirp-classic@0.5.3: {}
-@@ -40160,7 +40195,7 @@
+@@ -40160,7 +40188,7 @@
        nopt: 9.0.0
        proc-log: 6.1.0
        semver: 7.8.5
@@ -1352,7 +1465,7 @@
        tinyglobby: 0.2.17
        undici: 6.29.1
        which: 6.0.1
-@@ -40235,22 +40270,22 @@
+@@ -40235,22 +40263,22 @@
        powershell-utils: 0.2.1
        wsl-utils: 1.0.0
  
@@ -1379,7 +1492,23 @@
        zod: 4.6.6
  
    opener@1.5.2: {}
-@@ -40584,6 +40619,11 @@
+@@ -40354,13 +40382,9 @@
+ 
+   parse-ms@4.0.0: {}
+ 
+-  parse5@7.3.0:
+-    dependencies:
+-      entities: 6.0.1
+-
+-  parse5@8.0.1:
++  parse5@8.1.1:
+     dependencies:
+-      entities: 8.0.0
++      entities: 9.0.0
+ 
+   parseurl@1.3.3: {}
+ 
+@@ -40584,6 +40608,11 @@
        es-define-property: 1.0.1
        side-channel: 1.1.1
  
@@ -1391,7 +1520,7 @@
    quansync@1.0.0: {}
  
    querystringify@2.2.0: {}
-@@ -40773,26 +40813,27 @@
+@@ -40773,26 +40802,27 @@
        '@rolldown/binding-win32-arm64-msvc': 1.1.1
        '@rolldown/binding-win32-x64-msvc': 1.1.1
  
@@ -1436,7 +1565,7 @@
  
    rollup@4.62.2:
      dependencies:
-@@ -41260,13 +41301,7 @@
+@@ -41260,13 +41290,7 @@
        - bare-buffer
        - react-native-b4a
  
@@ -1451,7 +1580,7 @@
  
    teex@1.0.1:
      dependencies:
-@@ -41648,12 +41683,12 @@
+@@ -41648,12 +41672,12 @@
        '@types/unist': 3.0.3
        vfile-message: 4.0.3
  
@@ -1466,7 +1595,7 @@
      transitivePeerDependencies:
        - supports-color
        - typescript
-@@ -41684,12 +41719,12 @@
+@@ -41684,12 +41708,12 @@
        tsx: 4.23.13
        yaml: 2.9.0
  
@@ -1481,7 +1610,7 @@
        tinyglobby: 0.2.17
      optionalDependencies:
        '@types/node': 22.20.1
-@@ -41756,7 +41791,7 @@
+@@ -41756,7 +41780,7 @@
        - typescript
        - universal-cookie
  
@@ -1490,7 +1619,7 @@
      dependencies:
        '@vitest/expect': 4.1.11
        '@vitest/mocker': 4.1.11(vite@6.4.3(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.13)(yaml@2.9.0))
-@@ -41782,15 +41817,15 @@
+@@ -41782,15 +41806,15 @@
        '@opentelemetry/api': 1.9.1
        '@types/node': 22.20.1
        '@vitest/coverage-v8': 4.1.11(vitest@4.1.11)
@@ -1509,7 +1638,7 @@
        '@vitest/pretty-format': 4.1.11
        '@vitest/runner': 4.1.11
        '@vitest/snapshot': 4.1.11
-@@ -41807,13 +41842,13 @@
+@@ -41807,13 +41831,13 @@
        tinyexec: 1.2.4
        tinyglobby: 0.2.17
        tinyrainbow: 3.1.0
@@ -1525,7 +1654,7 @@
        jsdom: 29.1.1(@noble/hashes@2.4.0)
      transitivePeerDependencies:
        - msw
-@@ -41919,9 +41954,7 @@
+@@ -41919,9 +41943,7 @@
  
    wrappy@1.0.2: {}
  
@@ -1536,7 +1665,7 @@
  
    wsl-utils@1.0.0:
      dependencies:
-@@ -41944,8 +41977,6 @@
+@@ -41944,8 +41966,6 @@
  
    yallist@4.0.0: {}
  
