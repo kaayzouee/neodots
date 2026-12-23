@@ -25,7 +25,7 @@
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz";
 
     deepseek-harness-src = {
-      url = "github:deepseek-ai/deepseek-harness/master";
+      url = "github:deepseek-ai/deepseek-harness/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b";
       flake = false;
     };
 
