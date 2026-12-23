@@ -21,8 +21,9 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 # DeepSeek Harness + ChatGPT SIWC
 
 The primary Home Manager user receives DSH built from the official
-`deepseek-ai/deepseek-harness` master commit pinned by `deepseek-harness-src`
-in `flake.lock`. The separately locked `dsh-nixpkgs` toolchain provides a newer
+`deepseek-ai/deepseek-harness` commit pinned by `deepseek-harness-src`
+in `flake.nix` and recorded in `flake.lock`. A routine `nix flake update`
+keeps this revision, including when the input is updated by name. The separately locked `dsh-nixpkgs` toolchain provides a newer
 Node 24 without changing the system Nixpkgs pin. The guest account does not
 receive the package or the SIWC plugin.
 
@@ -32,16 +33,23 @@ upstream `package.json`. A development commit can declare the same version as a
 release candidate without being that release’s tag. The old fork is no longer
 a source input.
 
-To update the source and refresh the frozen dependency store hash:
+For a deliberate update, replace the 40-character DSH revision in `flake.nix`
+with the reviewed upstream commit, then refresh the lock and dependencies.
 
 ```sh
-nix flake update deepseek-harness-src
+nix flake lock
 python3 packages/deepseek-harness/update-deps.py --refresh-security-lock
 nix build .#deepseek-harness .#checks.x86_64-linux.dsh-web-boot -L
 ```
 
-The daily updater regenerates the security lock patch against each new pinned
-source revision, then refreshes the fixed-output store hash. It proposes the
+The daily updater and manual workflow dispatch automatically propose updates
+only within the currently pinned DSH major/minor series. Cross-series updates
+(for example, 0.3.x to 0.4.x) are deferred before the dependency refresh and
+build; use a manual PR to review plugin compatibility and update the pins
+together. The PR path still runs all host and plugin checks.
+
+For eligible revisions, the updater regenerates the security lock patch and
+refreshes the fixed-output store hash. It proposes the
 source pin, dependency pins and generated lock patch together only after the
 host audit, build, web boot and plugin installation pass. It does not merge or
 deploy. Review the dependency graph and upstream changes before merging.
