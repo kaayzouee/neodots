@@ -69,8 +69,23 @@ jobs:
           if [[ "$EVENT" == pull_request ]]; then
             nix flake lock
           else
+            release_series() {
+              nix eval --no-update-lock-file --raw .#deepseek-harness.version |
+                jq -Rer 'capture("^(?<series>[0-9]+\\.[0-9]+)\\.[0-9]+[-+0-9A-Za-z.]*$").series'
+            }
+            current_series="$(release_series)"
             nix flake update deepseek-harness-src
             if git diff --quiet -- flake.lock; then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            candidate_series="$(release_series)"
+            if [[ "$current_series" != "$candidate_series" ]]; then
+              # New release series can require incompatible plugin migrations.
+              message="DSH update deferred: ${current_series}.x to ${candidate_series}.x requires a manual compatibility PR."
+              echo "::notice::$message"
+              printf '%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+              git restore -- flake.lock
               echo "changed=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi

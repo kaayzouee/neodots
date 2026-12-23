@@ -40,8 +40,14 @@ python3 packages/deepseek-harness/update-deps.py --refresh-security-lock
 nix build .#deepseek-harness .#checks.x86_64-linux.dsh-web-boot -L
 ```
 
-The daily updater regenerates the security lock patch against each new pinned
-source revision, then refreshes the fixed-output store hash. It proposes the
+The daily updater and manual workflow dispatch automatically propose updates
+only within the currently pinned DSH major/minor series. Cross-series updates
+(for example, 0.3.x to 0.4.x) are deferred before the dependency refresh and
+build; use a manual PR to review plugin compatibility and update the pins
+together. The PR path still runs all host and plugin checks.
+
+For eligible revisions, the updater regenerates the security lock patch and
+refreshes the fixed-output store hash. It proposes the
 source pin, dependency pins and generated lock patch together only after the
 host audit, build, web boot and plugin installation pass. It does not merge or
 deploy. Review the dependency graph and upstream changes before merging.
