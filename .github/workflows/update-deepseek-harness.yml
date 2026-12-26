@@ -74,7 +74,7 @@ jobs:
                 jq -Rer 'capture("^(?<series>[0-9]+\\.[0-9]+)\\.[0-9]+[-+0-9A-Za-z.]*$").series'
             }
             current_series="$(release_series)"
-            REVISION="$(curl -fsSL --retry 3 https://api.github.com/repos/deepseek-ai/deepseek-harness/commits/master | jq -er '.sha')"
+            REVISION="$(git ls-remote --exit-code https://github.com/deepseek-ai/deepseek-harness.git refs/heads/master | awk '$2 == "refs/heads/master" {print $1}')"
             [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
             sed -Ei "s|(github:deepseek-ai/deepseek-harness/)[0-9a-f]{40}|\1$REVISION|g" flake.nix
             grep -Fq "github:deepseek-ai/deepseek-harness/$REVISION" flake.nix
